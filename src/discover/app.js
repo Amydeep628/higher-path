@@ -1,7 +1,7 @@
 // Higher Path Discover: the student and parent app. Intro with Orbi, OTP login, then the tools.
 import { orbi, createMusic } from './orbi.js';
 import { animateOrbis, cheer } from './motion.js';
-import { swipes, futureCard, letters, careers, futureSkills, questsFor, seasons, currentSeason, milestones, milestoneFor, streamFit, streams, traitItems, traitProfile, counsellorNote } from './content.js';
+import { swipes, futureCard, letters, careers, futureSkills, questsFor, seasons, currentSeason, milestones, milestoneFor, streamFit, streams, traitItems, traitProfile, counsellorNote, hobbies, hobbyName } from './content.js';
 import { boards, report } from './marks.js';
 import { applyLanguage, currentLanguage, setLanguage, text } from '../language.js';
 import './hindi.js';
@@ -322,26 +322,43 @@ export async function startDiscover(ui) {
       }).catch(error => status(error.message, true));
     }
     const item = swipes[index];
+    const next = value => reading(index + 1, [...answers, value], forChild);
+    const body = item.type === 'multi'
+      ? `<fieldset class="multi hobby-pick">${hobbies.map(([id, name]) => `<label><input type="checkbox" value="${id}"><span>${escape(name)}</span></label>`).join('')}</fieldset>
+        <button class="dz-button" type="button" data-hobbies>Next</button>`
+      : `<div class="swipe-options">${item.options.map(([label, letter]) => `<button class="swipe-card" type="button" data-letter="${letter}">${escape(label)}</button>`).join('')}
+        <button class="swipe-card quiet" type="button" data-none>None of these, really</button></div>`;
     show(`<section class="dz-panel reading" aria-labelledby="swipe-title">
       ${orbi('thinking', 100)}
       <p class="dz-kicker">Question ${index + 1} of ${swipes.length}</p>
       <h1 id="swipe-title" tabindex="-1">${escape(item.q)}</h1>
-      <div class="swipe-options">${item.options.map(([label, letter]) => `<button class="swipe-card" type="button" data-letter="${letter}">${escape(label)}</button>`).join('')}</div>
+      ${index === 0 ? '<p class="dz-sub">No right answers. Orbi just wants to know what you enjoy.</p>' : ''}
+      ${body}
       <p class="status" data-status role="status"></p>
     </section>`);
-    for (const button of main.querySelectorAll('[data-letter]')) button.onclick = () => reading(index + 1, [...answers, button.dataset.letter], forChild);
+    for (const button of main.querySelectorAll('[data-letter]')) button.onclick = () => next(button.dataset.letter);
+    const none = main.querySelector('[data-none]');
+    if (none) none.onclick = () => next(null);
+    const done = main.querySelector('[data-hobbies]');
+    if (done) done.onclick = () => {
+      const picked = [...main.querySelectorAll('.hobby-pick input:checked')].map(i => i.value);
+      if (picked.length > item.max) return status(`Pick up to ${item.max}.`, true);
+      next(picked);
+    };
   }
 
   function cardHtml(card) {
     const [a, b] = card.code;
+    const open = card.title === 'The Open Explorer';
     return `<div class="future-card" data-future-card>
-      <p class="dz-kicker">Orbi’s Future Card</p>
+      <p class="dz-kicker">Orbi’s Future Card · your vibe right now</p>
       <h2>${escape(card.title)}</h2>
-      <p>${escape(letters[a].blurb)}</p>
-      <p class="muted">${escape(letters[b].blurb)}</p>
+      ${open ? '<p>You enjoy lots of different things, which is a real strength. Try a few quests and Orbi will learn more.</p>'
+        : `<p>Right now you seem drawn to this: ${escape(letters[a].blurb)}</p><p class="muted">And a bit of this: ${escape(letters[b].blurb)}</p>`}
+      ${card.hobbies?.length ? `<p class="dz-kicker">Your hobbies</p><ul class="chips">${card.hobbies.map(id => `<li>${escape(hobbyName[id] || id)}</li>`).join('')}</ul>` : ''}
       <p class="dz-kicker">Careers to peek at</p>
       <ul class="chips">${card.careers.map(id => `<li>${escape(careerById[id]?.name || id)}</li>`).join('')}</ul>
-      <p class="tiny">I don’t predict your future. I just notice things. You’re the one who makes it.</p>
+      <p class="tiny">A starting point, not a label. One hobby or one museum trip doesn’t decide your stream. Interests grow and change, so test them with quests and talk them through.</p>
     </div>`;
   }
 
@@ -647,7 +664,8 @@ export async function startDiscover(ui) {
       const pick = re => { const m = latest.find(x => re.test(x.name)); return m ? Math.round(m.marks / m.max * 100) : null; };
       const fit = streamFit(scores, { maths: pick(/math/i), science: pick(/sci/i), social: pick(/social/i), english: pick(/english/i) });
       input = `<ol class="stream-fit">${fit.map(f => `<li><button type="button" class="swipe-card" data-stream="${f.key}"><strong>${escape(f.name)}</strong>
-        <small>${f.reasons.length ? f.reasons.map(escape).join(', ') : 'Based on your interests'}</small></button></li>`).join('')}</ol>
+        <small>${f.reasons.length ? f.reasons.map(escape).join(', ') : 'Fits some of your interests so far'}</small></button></li>`).join('')}</ol>
+        <p class="tiny">Every stream is still open to you. This list mixes your marks and what you enjoy; talk it through with your parents and a counsellor before deciding.</p>
         ${latest.length ? '' : '<p class="tiny">Add your marks in the Marks tab to make this sharper.</p>'}`;
     }
     if (step.type === 'marks') input = `<p>Open the Marks tab, calculate, then come back.</p><button class="dz-button" data-marks type="button">I’ve added my marks</button>`;

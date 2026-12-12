@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { allQuestKeys, questsFor, milestones, milestoneFor, careers, streams } from '../src/discover/content.js';
+import { allQuestKeys, questsFor, milestones, milestoneFor, careers, streams, hobbyIds } from '../src/discover/content.js';
 import { boards, report } from '../src/discover/marks.js';
 import { checkAccessCode, hashAccessCode } from './session.js';
 
@@ -62,7 +62,7 @@ export function createDiscover({ db, fail, rateLimited, recordEvent }) {
         s.name as school, sec.name as section, sec.grade as section_grade
       from students st join schools s on s.slug = st.school_slug left join sections sec on sec.id = st.section_id where st.id = $1`, [id]);
     if (!student) return null;
-    const card = await one('select code, title, careers, scores, created_at from future_cards where student_id = $1 order by created_at desc limit 1', [id]);
+    const card = await one('select code, title, careers, scores, hobbies, created_at from future_cards where student_id = $1 order by created_at desc limit 1', [id]);
     const quests = await db.query('select quest_key, answers, xp, completed_at from quest_progress where student_id = $1', [id]);
     const saved = (await db.query('select career from saved_careers where student_id = $1 order by created_at', [id])).map(row => row.career);
     const marks = await db.query('select id, exam, board, subjects, percent, created_at from marks where student_id = $1 order by created_at desc limit 6', [id]);
@@ -86,8 +86,9 @@ export function createDiscover({ db, fail, rateLimited, recordEvent }) {
     if (!card || typeof card !== 'object' || !/^[RIASEC]{2}$/.test(card.code) || typeof card.title !== 'string' || card.title.length > 60 ||
         !Array.isArray(card.careers) || card.careers.length > 5 || !card.careers.every(id => careerIds.has(id))) fail(400, 'Orbi couldn’t read that card. Try the reading again.');
     const scores = Object.fromEntries(Object.entries(card.scores || {}).filter(([k, v]) => /^[RIASEC]$/.test(k) && Number.isInteger(v) && v >= 0 && v < 100));
-    await db.query('insert into future_cards (student_id, code, title, careers, scores) values ($1, $2, $3, $4, $5::jsonb)',
-      [studentId, card.code, card.title, card.careers, JSON.stringify(scores)]);
+    const picked = Array.isArray(card.hobbies) ? card.hobbies.filter(id => hobbyIds.has(id)).slice(0, 5) : [];
+    await db.query('insert into future_cards (student_id, code, title, careers, scores, hobbies) values ($1, $2, $3, $4, $5::jsonb, $6)',
+      [studentId, card.code, card.title, card.careers, JSON.stringify(scores), picked]);
   }
 
   // ----- Staff -----

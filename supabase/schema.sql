@@ -169,6 +169,7 @@ create table if not exists future_cards (
   scores jsonb not null default '{}',
   created_at timestamptz not null default now()
 );
+alter table future_cards add column if not exists hobbies text[] not null default '{}';
 create index if not exists future_cards_student_idx on future_cards (student_id, created_at desc);
 
 create table if not exists quest_progress (

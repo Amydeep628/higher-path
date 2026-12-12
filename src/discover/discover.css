@@ -267,3 +267,7 @@ body.dz button, body.dz a {-webkit-tap-highlight-color: transparent; touch-actio
 
 .orbi {overflow: visible; display: block; margin-inline: auto}
 .greeting .orbi {margin: 0; flex: none}
+
+.swipe-card.quiet {font-weight: 600; color: var(--muted); border-style: dashed}
+.hobby-pick {grid-template-columns: 1fr 1fr}
+@media (max-width: 380px) {.hobby-pick {grid-template-columns: 1fr}}

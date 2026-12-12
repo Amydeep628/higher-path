@@ -66,11 +66,17 @@ test('marks: percentage, best five with a core subject, PCM, and conversions', (
 });
 
 test('Orbi reading and stream fit use the answers', () => {
-  const card = futureCard(['R', 'I', 'I', 'R', 'I']);
+  const card = futureCard([['coding', 'puzzles'], 'I', 'R', 'I', 'I']);
   assert.equal(card.code, 'IR');
   assert.equal(card.title, 'The Explorer-Builder');
   assert.equal(card.careers.length, 3);
+  assert.deepEqual(card.hobbies, ['coding', 'puzzles']);
   assert.equal(swipes.length, 5);
+  // One hobby and "none of these" answers don't force a type.
+  const open = futureCard([['art'], null, null, null, 'A']);
+  assert.equal(open.title, 'The Open Explorer');
+  // Unknown hobbies are ignored.
+  assert.deepEqual(futureCard([['art', 'hacking'], 'A', 'A', 'S', 'S']).hobbies, ['art']);
   const fit = streamFit({ I: 3, S: 2 }, { science: 85, maths: 45 });
   assert.equal(fit[0].key, 'pcb');
   assert.ok(fit.find(f => f.key === 'pcm').reasons.some(r => r.includes('Maths needs work')));
@@ -84,12 +90,13 @@ test('student joins with a class code, plays a quest, and a parent signs the str
   const kid = client(api);
   await verified(kid, '9811111111');
   const join = await kid('/api/discover/login', { school: 'greenwood', role: 'student', name: 'Riya Test', joinCode: 'grn10a', consent: true, parentMobile: '9822222222',
-    card: futureCard(['I', 'S', 'I', 'S', 'A']) });
+    card: futureCard([['helping', 'reading'], 'I', 'S', 'I', 'S']) });
   assert.equal(join.status, 200, JSON.stringify(join.body));
   let me = (await kid('/api/discover/me')).body;
   assert.equal(me.student.grade, 10);
   assert.equal(me.student.section, '10A');
   assert.equal(me.student.card.code, 'IS');
+  assert.deepEqual(me.student.card.hobbies, ['helping', 'reading']);
 
   // Wrong length answers are refused; a full quest saves careers and the stream choice.
   assert.equal((await kid('/api/discover/quest', { key: 'stream-know', answers: ['x'] })).status, 400);
@@ -173,7 +180,7 @@ test('a parent can start for their child, book a counsellor, and the admin sees 
   const family = (await mum('/api/discover/me')).body;
   assert.equal(family.children[0].name, 'Aarav Test');
   const id = family.children[0].id;
-  assert.equal((await mum('/api/discover/card', { studentId: id, card: futureCard(['E', 'E', 'C', 'C', 'S']) })).status, 200);
+  assert.equal((await mum('/api/discover/card', { studentId: id, card: futureCard([['selling'], 'E', 'E', 'C', 'C']) })).status, 200);
   assert.equal((await mum('/api/discover/counsel', { studentId: id, topic: 'Not a topic' })).status, 400);
   assert.equal((await mum('/api/discover/counsel', { studentId: id, topic: 'Study abroad', preferred: 'Evenings' })).status, 200);
 

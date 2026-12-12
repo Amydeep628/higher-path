@@ -1,5 +1,5 @@
 // Staff portal for schools: principal, class teacher and counsellor views of the Career Discovery Programme.
-import { letters, milestones, streams, traitProfile, careers, questsFor } from './content.js';
+import { letters, milestones, streams, traitProfile, careers, questsFor, hobbyName } from './content.js';
 
 const careerName = Object.fromEntries(careers.map(c => [c.id, c.name]));
 const date = value => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(value));
@@ -115,7 +115,8 @@ export async function staffPortal(ui) {
     const stone = s.milestones.find(m => m.key === due);
     const target = main.querySelector('[data-detail]');
     target.innerHTML = `<article class="form-panel student-detail" tabindex="-1"><h2>${escape(s.name)} <small>Class ${s.grade}${s.section ? ` · ${escape(s.section)}` : ''}</small></h2>
-      ${s.card ? `<p><strong>${escape(s.card.title)}</strong>: ${s.card.careers.map(c => escape(careerName[c] || c)).join(', ')}</p>` : '<p>No Future Card yet.</p>'}
+      ${s.card ? `<p><strong>${escape(s.card.title)}</strong>: ${s.card.careers.map(c => escape(careerName[c] || c)).join(', ')}</p>
+        ${s.card.hobbies?.length ? `<p>Hobbies: ${s.card.hobbies.map(h => escape(hobbyName[h] || h)).join(', ')}</p>` : ''}` : '<p>No Future Card yet.</p>'}
       ${traits ? `<h3>Personality snapshot</h3><ul>${traitProfile(traits.answers[0]).map(t => `<li>${escape(t.name)}: ${t.score}/100 <small>${escape(t.text)}</small></li>`).join('')}</ul>` : ''}
       <h3>Saved careers</h3><p>${s.saved.map(c => escape(careerName[c] || c)).join(', ') || '–'}</p>
       <h3>Marks</h3><p>${s.marks.map(m => `${escape(m.exam)} ${m.percent}%`).join(' · ') || '–'}</p>
