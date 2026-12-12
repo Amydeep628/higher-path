@@ -11,13 +11,26 @@ export const letters = {
   C: { name: 'Organiser', blurb: 'You like systems, lists, numbers and getting details right.' }
 };
 
-// Orbi's opening reading: five quick either-or cards. Each choice adds to one interest letter.
+// Hobbies count as gentle signals: each adds one point to the interests it often connects to. No single hobby
+// decides anything; a student who loves a museum trip is not automatically "a science student".
+export const hobbies = [
+  ['sports', 'Sports or fitness', 'RS'], ['gaming', 'Gaming', 'IA'], ['music', 'Music, playing or making', 'A'],
+  ['art', 'Drawing, painting or crafts', 'AR'], ['reading', 'Reading or writing stories', 'AI'], ['coding', 'Coding or tech projects', 'IR'],
+  ['cooking', 'Cooking or baking', 'RA'], ['dance', 'Dance or theatre', 'AS'], ['videos', 'Making videos or reels', 'AE'],
+  ['helping', 'Volunteering or helping out', 'S'], ['organising', 'Collecting or organising things', 'C'], ['puzzles', 'Puzzles, chess or quizzes', 'IC'],
+  ['nature', 'Nature, pets or gardening', 'RI'], ['selling', 'Selling things or a side hustle', 'E'], ['speaking', 'Debating or public speaking', 'ES']
+];
+export const hobbyIds = new Set(hobbies.map(([id]) => id));
+export const hobbyName = Object.fromEntries(hobbies.map(([id, name]) => [id, name]));
+
+// Orbi's opening reading: four quick choices about how you like to spend your energy, plus your hobbies.
+// Every question has a "none of these" way out, and the result is framed as a starting point, never a label.
 export const swipes = [
-  { q: 'A gadget breaks. You…', options: [['Open it up and fix it', 'R'], ['Design a cooler one', 'A'], ['Look up why it failed', 'I']] },
-  { q: 'Group project. You are the one who…', options: [['Leads and pitches', 'E'], ['Keeps everyone happy', 'S'], ['Makes the plan and tracks it', 'C']] },
-  { q: 'Free Saturday. Pick one.', options: [['Science museum', 'I'], ['Sketching or music', 'A'], ['Volunteering', 'S']] },
-  { q: 'Your dream YouTube channel is about…', options: [['Building and DIY', 'R'], ['Business and money', 'E'], ['Life hacks and organising', 'C']] },
-  { q: 'Which compliment hits best?', options: [['You’re so smart', 'I'], ['You’re so creative', 'A'], ['You’re so kind', 'S']] }
+  { type: 'multi', q: 'What do you do for fun? Pick up to five.', max: 5 },
+  { q: 'Something you use breaks. What’s your first move?', options: [['Try to fix it myself', 'R'], ['Look up why it broke', 'I'], ['Turn it into something new', 'A'], ['Ask someone and figure it out together', 'S']] },
+  { q: 'In a group project, you naturally end up…', options: [['Pitching the idea and leading', 'E'], ['Keeping everyone together', 'S'], ['Making the plan and tracking it', 'C'], ['Making it look and sound great', 'A']] },
+  { q: 'Which kind of win feels best?', options: [['I built something that works', 'R'], ['I finally understood something hard', 'I'], ['I helped someone', 'S'], ['I convinced people or sold something', 'E'], ['I got everything sorted and on time', 'C']] },
+  { q: 'Which compliment would make your day?', options: [['You’re so creative', 'A'], ['You’re so smart', 'I'], ['You’re so kind', 'S'], ['You’re so reliable', 'C'], ['You’re a natural leader', 'E']] }
 ];
 
 export const careers = [
@@ -96,35 +109,46 @@ export function traitProfile(ratings) {
   });
 }
 
-// Scores answers into interest letters. Returns letters sorted strongest first.
+// Scores answers into interest letters. A chosen answer counts 2; each hobby adds 1 to its interests.
 export function interestScores(answers) {
   const score = Object.fromEntries(Object.keys(letters).map(key => [key, 0]));
-  for (const letter of answers || []) if (Object.hasOwn(score, letter)) score[letter] += 1;
+  for (const answer of answers || []) {
+    if (Array.isArray(answer)) {
+      for (const id of answer) for (const letter of hobbies.find(([h]) => h === id)?.[2] || '') score[letter] += 1;
+    } else if (typeof answer === 'string' && Object.hasOwn(score, answer)) score[answer] += 2;
+  }
   return Object.entries(score).sort((a, b) => b[1] - a[1] || 'RIASEC'.indexOf(a[0]) - 'RIASEC'.indexOf(b[0]));
 }
 
-// Orbi's Future Card: a playful personality name, three careers to peek at, and the reasons.
+// Orbi's Future Card: a playful name for the student's current vibe, three careers to peek at, and their hobbies.
+// With little signal, or a near tie, the card says the student is still exploring rather than forcing a type.
 export function futureCard(answers) {
   const ranked = interestScores(answers);
-  const [first, second] = ranked.map(([key]) => key);
+  const [[first, top], [second, next], [, third]] = ranked;
   const matches = careers.map(c => ({ c, fit: (c.letters[0] === first ? 3 : 0) + (c.letters.includes(second) ? 2 : 0) + (c.letters.includes(first) ? 1 : 0) }))
     .sort((a, b) => b.fit - a.fit).slice(0, 3).map(m => m.c.id);
-  return { code: first + second, title: `The ${letters[first].name}-${letters[second].name}`, careers: matches, scores: Object.fromEntries(ranked) };
+  const picked = (answers || []).find(Array.isArray) || [];
+  const open = top < 4 || (top === next && next === third);
+  return {
+    code: first + second, title: open ? 'The Open Explorer' : `The ${letters[first].name}-${letters[second].name}`, careers: matches,
+    scores: Object.fromEntries(ranked), hobbies: picked.filter(id => hobbyIds.has(id)).slice(0, 5)
+  };
 }
 
 export const streams = {
   pcm: 'Science with Maths (PCM)', pcb: 'Science with Biology (PCB)', com: 'Commerce', hum: 'Humanities / Arts'
 };
 
-// Class 10 stream fit: interests from the programme plus subject marks, with the reasons shown.
+// Class 10 stream fit: interests count for less than marks and what the student tried, and every stream stays open.
+// The result is a list of options worth exploring with reasons, not a verdict.
 export function streamFit(scores = {}, marks = {}) {
   const s = key => scores[key] || 0;
   const m = key => marks[key] ?? null;
   const fit = {
-    pcm: { score: s('R') * 2 + s('I') * 2 + s('C'), reasons: [] },
-    pcb: { score: s('I') * 2 + s('S') * 2 + s('R'), reasons: [] },
-    com: { score: s('E') * 2 + s('C') * 2 + s('S'), reasons: [] },
-    hum: { score: s('A') * 2 + s('S') * 2 + s('E'), reasons: [] }
+    pcm: { score: (s('R') + s('I') + s('C') / 2) / 2, reasons: [] },
+    pcb: { score: (s('I') + s('S') + s('R') / 2) / 2, reasons: [] },
+    com: { score: (s('E') + s('C') + s('S') / 2) / 2, reasons: [] },
+    hum: { score: (s('A') + s('S') + s('E') / 2) / 2, reasons: [] }
   };
   const subject = (key, name, streamsHelped) => {
     const value = m(key);
@@ -147,9 +171,10 @@ const q = (key, title, type, minutes, steps) => ({ key, title, type, minutes, st
 
 const sparkQuests = [
   q('spark-swipe', 'What are you into?', 'Swipe and sort', 5, [
-    { type: 'choice', prompt: 'Pick the class you’d never skip.', options: ['Science lab', 'Art or music', 'Sports', 'Maths', 'Languages', 'Computers'] },
-    { type: 'choice', prompt: 'After school you usually…', options: ['Build or fix stuff', 'Read or research', 'Draw, write or edit', 'Hang out and help friends', 'Plan or sell something', 'Organise my things'], letters: ['R', 'I', 'A', 'S', 'E', 'C'] },
-    { type: 'choice', prompt: 'A teacher asks for a volunteer to…', options: ['Set up the projector', 'Solve the hard problem', 'Make the poster', 'Welcome the new student', 'Lead the debate', 'Keep the attendance'], letters: ['R', 'I', 'A', 'S', 'E', 'C'] }
+    { type: 'choice', prompt: 'Pick the class you’d never skip.', options: ['Science lab', 'Art or music', 'Sports', 'Maths', 'Languages', 'Computers', 'Social science', 'It depends on the teacher'] },
+    { type: 'choice', prompt: 'Which could you do for hours without anyone asking you to?', options: ['Building or fixing things', 'Figuring out how things work', 'Creating art, music, stories or videos', 'Talking with and helping people', 'Organising an event or a plan', 'Starting something of my own', 'Honestly, a mix of these'] },
+    { type: 'multi', prompt: 'Which hobbies have you kept up for more than a few months?', options: ['Sports or fitness', 'Gaming', 'Music', 'Art or crafts', 'Reading or writing', 'Coding or tech', 'Cooking', 'Dance or theatre', 'Making videos', 'Volunteering', 'Puzzles or chess', 'Nature or pets', 'Something else'], max: 6 },
+    { type: 'text', prompt: 'Pick one hobby. What exactly do you enjoy about it? (The people, the challenge, making something, winning, learning…)' }
   ]),
   q('spark-strengths', 'Your superpowers', 'Reflect', 5, [
     { type: 'multi', prompt: 'Pick up to three things friends ask you for help with.', options: ['Tech problems', 'Homework doubts', 'Creative ideas', 'Advice', 'Planning events', 'Keeping track of things'], letters: ['R', 'I', 'A', 'S', 'E', 'C'], max: 3 },
@@ -279,3 +304,10 @@ export const classActivities = [
   { key: 'myth-or-fact', title: 'Career myth or fact', minutes: 25, steps: ['Read a statement such as “Only Science students can become designers.”', 'Students stand on the left for myth, right for fact.', 'Reveal the answer from the career card and discuss for one minute.', 'Repeat with five statements.'] },
   { key: 'stream-debate', title: 'Stream fair debate (Class 10)', minutes: 40, steps: ['Assign four groups, one per stream.', 'Each group has 10 minutes to prepare a 2-minute pitch for its stream.', 'Pitches, then open questions.', 'Students note one new fact in the app.'] }
 ];
+
+// A short personal note shown on the sign-in screen. Edit it to sound like you.
+export const counsellorNote = {
+  title: 'A note from your counsellor',
+  body: 'I remember how confusing it felt to pick a stream at 15, with everyone giving different advice. Higher Path is the guide I wish I’d had: start with what you enjoy, learn what careers really involve, and make your big choices with someone in your corner.',
+  signature: 'Higher Path career counselling team'
+};

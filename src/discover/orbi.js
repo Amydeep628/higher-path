@@ -1,31 +1,22 @@
-// Orbi: Higher Path's wizard guide. An original character drawn in SVG, plus the animated intro
+// Orbi: Higher Path's wizard guide. An original 3D character, plus the animated intro
 // and its music. The music is generated in the browser with the Web Audio API, so there is no audio file
 // and nothing to license.
 
+// Orbi is a 3D character, modelled and lit in three.js (scripts/orbi-3d) and rendered ahead of time to small
+// transparent WebP images, one per mood. Phones only download a 24 KB picture, so Orbi looks 3D on any
+// device, including cheap Android phones and older iPhones, with no WebGL needed. animateOrbis() in
+// motion.js then brings the picture to life: float, tilt, blink, sparkles and a glow.
+const files = { happy: 'happy', wink: 'wink', thinking: 'thinking', sleepy: 'content', content: 'content' };
+const spark = (x, y, r, fill) => `<path data-part="spark" d="M${x} ${y - r} L${x + r * .3} ${y - r * .3} L${x + r} ${y} L${x + r * .3} ${y + r * .3} L${x} ${y + r} L${x - r * .3} ${y + r * .3} L${x - r} ${y} L${x - r * .3} ${y - r * .3}Z" fill="${fill}"/>`;
+
 export function orbi(mood = 'happy', size = 160) {
-  const eyes = mood === 'sleepy'
-    ? '<path d="M70 92q8 6 16 0M104 92q8 6 16 0" stroke="#1b1036" stroke-width="4" stroke-linecap="round" fill="none"/>'
-    : mood === 'wink'
-      ? '<circle cx="78" cy="92" r="8" fill="#1b1036"/><circle cx="81" cy="89" r="2.6" fill="#fff"/><path d="M104 93q8 -6 16 0" stroke="#1b1036" stroke-width="4" stroke-linecap="round" fill="none"/>'
-      : '<circle cx="78" cy="92" r="8" fill="#1b1036"/><circle cx="112" cy="92" r="8" fill="#1b1036"/><circle cx="81" cy="89" r="2.6" fill="#fff"/><circle cx="115" cy="89" r="2.6" fill="#fff"/>';
-  const mouth = mood === 'thinking' ? '<path d="M88 112h14" stroke="#1b1036" stroke-width="4" stroke-linecap="round"/>'
-    : '<path d="M84 109q11 10 22 0" stroke="#1b1036" stroke-width="4" stroke-linecap="round" fill="none"/>';
-  return `<svg class="orbi orbi-${mood}" viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="Orbi the wizard">
-    <defs>
-      <linearGradient id="orbi-robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>
-      <radialGradient id="orbi-glow"><stop offset="0" stop-color="#d9f99d"/><stop offset="1" stop-color="#d9f99d" stop-opacity="0"/></radialGradient>
-    </defs>
-    <circle cx="100" cy="118" r="80" fill="url(#orbi-glow)" opacity=".35"/>
-    <path d="M100 8 L148 74 Q100 64 52 74 Z" fill="url(#orbi-robe)"/>
-    <circle cx="124" cy="40" r="4" fill="#d9f99d"/><circle cx="90" cy="30" r="2.5" fill="#fb7185"/>
-    <path d="M100 8 q18 -6 22 8" stroke="#8b5cf6" stroke-width="6" fill="none" stroke-linecap="round"/>
-    <path d="M46 182 Q48 70 100 66 Q152 70 154 182 Z" fill="url(#orbi-robe)"/>
-    <ellipse cx="95" cy="100" rx="40" ry="34" fill="#ffe4d6"/>
-    ${eyes}${mouth}
-    <circle cx="66" cy="106" r="6" fill="#fb7185" opacity=".45"/><circle cx="124" cy="106" r="6" fill="#fb7185" opacity=".45"/>
-    <g class="orbi-ring"><ellipse cx="158" cy="132" rx="24" ry="9" fill="none" stroke="#d9f99d" stroke-width="3.5"/><circle cx="158" cy="132" r="7" fill="#d9f99d"/></g>
-    <path d="M140 150 q10 -8 16 -14" stroke="#ffe4d6" stroke-width="9" stroke-linecap="round" fill="none"/>
-  </svg>`;
+  const file = files[mood] || 'happy';
+  const blink = file === 'happy' ? `<img class="orbi-blink" data-part="blink" src="/orbi/blink.webp" alt="" width="${size}" height="${size}" decoding="async" draggable="false">` : '';
+  return `<span class="orbi orbi-3d orbi-${mood}" role="img" aria-label="Orbi the wizard" style="--orbi-size:${size}px">
+    <span class="orbi-glow" data-part="glow"></span><span class="orbi-shadow" data-part="shadow"></span>
+    <span class="orbi-figure" data-part="body"><img src="/orbi/${file}.webp" alt="" width="${size}" height="${size}" decoding="async" draggable="false">${blink}</span>
+    <svg class="orbi-sparks" viewBox="0 0 100 100" aria-hidden="true">${spark(12, 22, 4, '#ffe08a')}${spark(90, 34, 3, '#c1f3e7')}${spark(8, 66, 2.6, '#c1f3e7')}${spark(86, 12, 2.2, '#ffe08a')}</svg>
+  </span>`;
 }
 
 // An original, upbeat four-chord loop with an arpeggio and a soft beat. Starts only after a tap.
@@ -92,12 +83,3 @@ export function createMusic() {
   };
 }
 
-// The intro "video": six short scenes, about 18 seconds, skippable at any time.
-export const introScenes = [
-  { mood: 'wink', line: 'Psst. Yes, you.', sub: '' },
-  { mood: 'happy', line: 'I’m Orbi. I read futures.', sub: 'Well… sort of.' },
-  { mood: 'thinking', line: 'Not with magic. With you.', sub: 'Your interests. Your strengths. Your marks.' },
-  { mood: 'happy', line: 'Every big career started with one small “what if”.', sub: 'Doctors, designers, AI builders, founders. All of them.' },
-  { mood: 'wink', line: 'Parents, this one’s for you too.', sub: 'See what your child could become, and how to help.' },
-  { mood: 'happy', line: 'Ready to see your future?', sub: '' }
-];
