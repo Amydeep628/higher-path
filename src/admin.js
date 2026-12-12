@@ -40,7 +40,9 @@ async function renderAdmin(ui) {
         <td>${escape(lead.name)}<small>Class ${escape(lead.grade)} · ${escape(lead.city)}</small></td>
         <td><a href="tel:+91${escape(lead.mobile)}">${escape(lead.mobile)}</a><small><a href="https://wa.me/91${escape(lead.mobile)}" target="_blank" rel="noopener">WhatsApp</a></small></td>
         <td>${escape(lead.school)}</td>
-        <td>${escape(lead.destinations.join(', ') || '–')}<small>${escape([lead.course, lead.timeline, lead.budget].filter(Boolean).join(' · '))}</small></td>
+        <td>${escape(lead.destinations.join(', ') || '–')}<small>${escape([lead.course, lead.timeline, lead.budget].filter(Boolean).join(' · '))}</small>
+          ${lead.signals?.length ? `<details class="lead-signals"><summary>Tool results (${lead.signals.length})</summary><ul>${lead.signals.map(signal =>
+            `<li><strong>${escape(signal.tool)}</strong> ${escape(signal.note)}</li>`).join('')}</ul></details>` : ''}</td>
         <td>${lead.handoff === 'booking' && lead.slot ? `Session ${dateLabel(lead.slot)}` : lead.handoff === 'callback' ? 'Callback requested' : '–'}</td>
         <td><select data-status-for="${escape(lead.id)}" aria-label="Status for ${escape(lead.name)}">${statuses.map(value => option(value, value, lead.status)).join('')}</select></td>
       </tr>`).join('') || '<tr><td colspan="8">No leads yet.</td></tr>'}</tbody>

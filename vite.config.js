@@ -28,13 +28,14 @@ function localApi() {
           const port = server.config.server.port;
           console.log(`\n  Higher Path local preview (mock OTP, local data in .local-data/)\n` +
             `  Student page:      http://localhost:${port}/s/greenwood\n` +
+            `  Free tools:        http://localhost:${port}/s/greenwood/tools\n` +
             `  School dashboard:  http://localhost:${port}/dashboard   school code greenwood, access code greenwood-demo\n` +
             `  Admin:             http://localhost:${port}/admin       password ${env.ADMIN_PASSWORD}\n`);
         }, 100));
       }
       const handle = createApi({ db, env, content });
       server.middlewares.use(async (req, res, next) => {
-        if (!req.url.startsWith('/api/') && !req.url.startsWith('/guide.html')) return next();
+        if (!req.url.startsWith('/api/') && !req.url.startsWith('/guide.html') && !req.url.startsWith('/resources/')) return next();
         const url = `http://${req.headers.host}${req.url}`;
         const body = ['GET', 'HEAD'].includes(req.method) ? undefined : Readable.toWeb(req);
         const response = await handle(new Request(url, { method: req.method, headers: req.headers, body, duplex: 'half' }));

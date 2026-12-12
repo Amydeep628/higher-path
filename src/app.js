@@ -5,11 +5,18 @@ import { readDraft, saveDraft, clearDraft, downloadReminder, canNotify, schedule
 import { applyLanguage, currentLanguage, setLanguage } from './language.js';
 import { startAnalytics, track } from './analytics.js';
 import { adminPage } from './admin.js';
+import { tools, toolContext, mountTool, hubContent, connectHub } from './tools/index.js';
+import { readInterest, pendingSignals } from './tools/interest.js';
 import './style.css';
 
 const header = document.querySelector('#header');
 const main = document.querySelector('#main');
-const slug = location.pathname.startsWith('/s/') ? decodeURIComponent(location.pathname.slice(3)).replace(/\/$/, '').toLowerCase() : '';
+const pathParts = location.pathname.split('/').filter(Boolean).map(part => { try { return decodeURIComponent(part); } catch { return part; } });
+const slug = pathParts[0] === 's' && pathParts[1] ? pathParts[1].toLowerCase() : '';
+const toolsRoute = () => {
+  const parts = location.pathname.split('/').filter(Boolean);
+  return parts[0] === 's' && parts[2] === 'tools' ? (parts[3] || 'hub') : null;
+};
 const dashboard = location.pathname === '/dashboard';
 const plannerPage = location.pathname === '/planner';
 const adminView = location.pathname === '/admin';
@@ -29,6 +36,10 @@ let verifiedMobile;
 let verifiedUntil = 0;
 let whatsapp;
 let screen = 0;
+let lead = false;
+const shared = {};
+const startGoals = { cost: 'Understand costs and scholarships', loan: 'Understand costs and scholarships', explorer: 'Explore where to study',
+  quiz: 'Find courses that fit me', field: 'Find courses that fit me', eligibility: 'Plan my applications', grades: 'Plan my applications', resources: 'Figure out where to start' };
 
 const icons = {
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
@@ -120,6 +131,7 @@ function welcome(moveFocus = false) {
         <button type="submit" class="button primary goal-continue">Continue ${icon('arrow')}</button>
       </form>
       ${draft?.guidanceGoal ? '<button class="text-button draft-link" type="button" data-resume>Continue saved draft</button>' : ''}
+      <a class="tools-link" href="${toolLink('hub')}" data-app-link>Not ready yet? Try our free tools first ${icon('arrow')}</a>
       ${partner()}
     </div>
   </section>`, moveFocus);
@@ -127,6 +139,7 @@ function welcome(moveFocus = false) {
     model.guidanceGoal = data.get('guidanceGoal');
     go(1);
   });
+  connectAppLinks();
   const resume = main.querySelector('[data-resume]');
   if (resume) resume.onclick = () => {
     Object.assign(model, draft);
@@ -307,7 +320,7 @@ function go(step) {
     const answers = document.createElement('form');
     answers.innerHTML = goalFields();
     answers.addEventListener('change', () => saveGoals(answers));
-    connectGuidance(main, answers, { back: () => go(1), goals: enterGoals, review: () => go(4) });
+    connectGuidance(main, answers, { back: () => go(1), goals: enterGoals, review: () => go(4) }, toolsUi());
   }
 
   if (step === 4) {
@@ -320,8 +333,9 @@ function go(step) {
     main.querySelector('[data-back]').onclick = enterGoals;
     listenForm(async data => {
       model.consent = data.has('consent');
-      const result = await post('/api/leads', { ...model, school: school.slug });
+      const result = await post('/api/leads', { ...model, school: school.slug, signals: pendingSignals(school.slug) });
       whatsapp = result.whatsapp;
+      lead = true;
       track('lead_submitted', { intent: result.intent });
       clearDraft(school.slug);
       if (pushKey) void cancelPush(post).catch(() => {});
@@ -336,6 +350,7 @@ async function confirmation() {
   journey('Your profile is in.', 'Your details have been saved for counselling follow-up.', `
     <div class="finish-actions"><a class="button primary" href="/guide.html" target="_blank" rel="noopener">Open the starter kit ${icon('external')}</a>
     <a class="button secondary" href="/planner">Open my study planner ${icon('arrow')}</a>
+    <a class="button secondary" href="${toolLink('hub')}" data-app-link>Free tools and resources ${icon('arrow')}</a>
     ${whatsapp ? `<a class="button secondary" href="${escape(whatsapp)}" target="_blank" rel="noopener" data-track="whatsapp">Message a counsellor on WhatsApp ${icon('external')}</a>` : ''}
     ${community ? `<a class="button secondary" href="${escape(community)}" target="_blank" rel="noopener" data-track="community">Join our WhatsApp community ${icon('external')}</a>` : ''}</div>
     <div class="handoff"><h2>Talk to a counsellor</h2>
@@ -346,6 +361,7 @@ async function confirmation() {
     `<form><label class="field"><span>Free 15-minute session</span><select name="slot" required><option value="">Loading times…</option></select></label>
       ${messages}<div class="form-actions">${button('Book a slot')}<button class="button secondary" type="button" data-callback>Request a callback</button></div></form>`}
     </div>`, 'check');
+  connectAppLinks();
   for (const link of main.querySelectorAll('[data-track]')) link.addEventListener('click', () => track('handoff', { kind: link.dataset.track }));
   const slotSelect = main.querySelector('select');
   const callback = main.querySelector('[data-callback]');
@@ -403,6 +419,82 @@ async function openPlanner() {
   }
   journey('My study planner', 'Take the next steps at your own pace.', plannerContent(data), 'compass');
   connectPlanner(main, data, { api, post, studentLink: new URL(schoolLink(), location.origin).href, schoolName: school.name });
+}
+
+function toolLink(key) {
+  return `${schoolLink()}/tools${key === 'hub' ? '' : `/${key}`}`;
+}
+
+function connectAppLinks(root = main) {
+  for (const link of root.querySelectorAll('[data-app-link]')) {
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      history.pushState(null, '', link.getAttribute('href'));
+      renderTools();
+    });
+  }
+}
+
+// Answers saved by the tools fill blanks in the student form.
+function prefillFromTools() {
+  const { prefill } = readInterest(school.slug);
+  for (const destination of prefill.destinations || []) {
+    if (!model.destinations.includes(destination)) model.destinations.push(destination);
+  }
+  if (prefill.course && !model.course) model.course = prefill.course;
+  if (prefill.funding && !model.funding) model.funding = prefill.funding;
+}
+
+function toolsUi() {
+  return {
+    school, model, shared, track, post,
+    lead: () => lead,
+    toolLink,
+    openTool(key) {
+      history.pushState(null, '', toolLink(key));
+      renderTools();
+    },
+    openHandoff: () => confirmation()
+  };
+}
+
+function renderTools(moveFocus = true) {
+  const route = toolsRoute();
+  if (!route) {
+    welcome(moveFocus);
+    return;
+  }
+  const key = Object.hasOwn(tools, route) ? route : 'hub';
+  const ui = toolsUi();
+  const [title, description] = key === 'hub' ? ['Free study abroad tools', 'Plan costs, check your eligibility, and explore destinations. Your results help your counsellor guide you.'] : tools[key];
+  track('tool_viewed', { tool: key });
+  show(`<section class="tools-page" aria-labelledby="tools-title">
+    <nav class="tools-crumbs" aria-label="Breadcrumb"><a href="${schoolLink()}">Home</a> <span aria-hidden="true">/</span>
+      ${key === 'hub' ? '<span aria-current="page">Free tools</span>' : `<a href="${toolLink('hub')}" data-app-link>Free tools</a>`}</nav>
+    <h1 id="tools-title" tabindex="-1">${title}</h1>
+    <p class="subtext">${description}</p>
+    <div class="tool-host">${key === 'hub' ? hubContent(ui) : ''}</div>
+    ${lead ? '' : `<aside class="tools-banner"><div><strong>Get a free profile evaluation</strong>
+      <span>A counsellor reviews your results and calls you. It takes 2 minutes.</span></div>
+      <a class="button primary" href="${schoolLink()}?from=${key === 'hub' ? 'resources' : key}">Start now ${icon('arrow')}</a></aside>`}
+    ${partner()}
+  </section>`, moveFocus);
+  if (moveFocus) main.querySelector('#tools-title').focus({ preventScroll: true });
+  connectAppLinks();
+  const host = main.querySelector('.tool-host');
+  if (key === 'hub') {
+    connectHub(host, ui);
+    for (const link of host.querySelectorAll('[data-tool-link]')) {
+      link.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        ui.openTool(link.dataset.toolLink);
+      });
+    }
+  } else {
+    mountTool(key, host, toolContext(ui));
+  }
 }
 
 function login() {
@@ -512,7 +604,7 @@ async function init() {
     return;
   }
   const info = await api(slug ? `/api/school?school=${encodeURIComponent(slug)}` : '/api/school');
-  ({ school, demo, firebase, booking, community, pushKey } = info);
+  ({ school, demo, firebase, booking, community, pushKey, lead } = info);
   otpMode = info.otp;
   startAnalytics(info.analytics, school?.slug);
   renderHeader();
@@ -524,8 +616,20 @@ async function init() {
   else if (!school) noSchool();
   else {
     if (otpMode === 'unconfigured') demo = false;
+    prefillFromTools();
+    if (toolsRoute()) {
+      renderTools(false);
+      addEventListener('popstate', () => renderTools());
+      return;
+    }
     track('landing_viewed');
-    welcome();
+    const from = new URLSearchParams(location.search).get('from');
+    if (from && startGoals[from]) {
+      model.guidanceGoal ||= startGoals[from];
+      history.replaceState(null, '', schoolLink());
+      track('tool_to_form', { tool: from });
+      go(1);
+    } else welcome();
   }
 }
 

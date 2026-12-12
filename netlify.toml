@@ -9,7 +9,7 @@
   node_bundler = "esbuild"
   external_node_modules = ["qrcode", "web-push", "postgres", "jose"]
 
-# Single-page app routes. /api/* and /guide.html are handled by netlify/functions/api.mjs.
+# Single-page app routes (including /s/<school>/tools/*). /api/*, /guide.html and /resources/* are handled by netlify/functions/api.mjs.
 [[redirects]]
   from = "/s/*"
   to = "/index.html"

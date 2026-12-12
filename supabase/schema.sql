@@ -45,6 +45,17 @@ create table if not exists handoffs (
   created_at timestamptz not null default now()
 );
 
+-- Results from the free tools (cost estimator, eligibility checker, explorer, and so on).
+-- Soft interest signals that help counsellors prepare and that feed the intent score.
+create table if not exists lead_signals (
+  id bigint generated always as identity primary key,
+  lead_id uuid not null references leads(id) on delete cascade,
+  tool text not null,
+  summary jsonb not null default '{}',
+  created_at timestamptz not null default now()
+);
+create index if not exists lead_signals_lead_idx on lead_signals (lead_id, created_at desc);
+
 create table if not exists student_plans (
   lead_id uuid primary key references leads(id) on delete cascade,
   data jsonb not null default '{}'
@@ -83,6 +94,7 @@ alter table schools enable row level security;
 alter table leads enable row level security;
 alter table handoffs enable row level security;
 alter table student_plans enable row level security;
+alter table lead_signals enable row level security;
 alter table marksheets enable row level security;
 alter table reminders enable row level security;
 alter table rate_events enable row level security;
@@ -93,7 +105,8 @@ create or replace view lead_queue as
          l.grade, l.city, array_to_string(l.destinations, ', ') as destinations,
          l.profile->>'course' as course, l.profile->>'timeline' as timeline,
          l.profile->>'budget' as budget, l.profile->>'funding' as funding,
-         l.profile->>'passport' as passport, h.kind as handoff, h.slot as booked_slot, l.source
+         l.profile->>'passport' as passport, h.kind as handoff, h.slot as booked_slot, l.source,
+         (select string_agg(distinct g.tool, ', ') from lead_signals g where g.lead_id = l.id) as tools_used
   from leads l
   join schools s on s.slug = l.school_slug
   left join handoffs h on h.lead_id = l.id
