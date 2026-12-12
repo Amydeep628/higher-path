@@ -1,7 +1,7 @@
 const hindi = new Map([
   ['Student page', 'विद्यार्थी पेज'],
   ['School dashboard', 'स्कूल डैशबोर्ड'],
-  ['Study abroad guidance for Classes 9–12', 'कक्षा 9–12 के लिए विदेश में पढ़ाई का मार्गदर्शन'],
+  ['Study abroad guidance for Classes 8–12', 'कक्षा 8–12 के लिए विदेश में पढ़ाई का मार्गदर्शन'],
   ['Skip to content', 'मुख्य सामग्री पर जाएँ'],
   ['In association with', 'के सहयोग से'],
   ['What would you like help with?', 'आप किस चीज़ में मदद चाहते हैं?'],

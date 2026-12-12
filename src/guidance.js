@@ -23,7 +23,7 @@ let motionPreference;
 
 const nativeOptions = [
   ['stream', 'Stream Quiz', 'Compare school streams'],
-  ['career', 'Career Explorer', 'Find matching careers'],
+  ['career', 'Career Explorer', 'Guidance for your stage'],
   ['destination', 'Destination Matcher', 'Find a budget fit']
 ];
 
@@ -127,11 +127,11 @@ export function connectGuidance(root, answers, transitions, ui) {
         }
       }
     },
-    canOpen: key => Object.hasOwn(panelFor, key),
+    canOpen: key => key === 'career' || Object.hasOwn(panelFor, key),
     open(key) {
       const host = content.querySelector(`[data-mount="${key}"]`);
       mountTool(key, host, ctx);
-      openPanel(`tool-${panelFor[key]}`);
+      openPanel(key === 'career' ? 'evaluation-career' : `tool-${panelFor[key]}`);
     },
     talk() {
       dialog.close();

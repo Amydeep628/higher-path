@@ -1,4 +1,4 @@
-export const classes = [9, 10, 11, 12];
+export const classes = [8, 9, 10, 11, 12];
 export const guidanceGoals = [
   'Explore where to study',
   'Find courses that fit me',

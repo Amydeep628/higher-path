@@ -8,6 +8,8 @@ import { estimateCost, lakhRange, destinationNames } from '../src/tools/data.js'
 import { assessEligibility } from '../src/tools/eligibility.js';
 import { assessLoan } from '../src/tools/loan.js';
 import { cgpaToPercent, percentToGpa } from '../src/tools/grades.js';
+import { stageFor, stages } from '../src/tools/career.js';
+import { classes } from '../src/options.js';
 
 let db;
 before(async () => {
@@ -118,4 +120,25 @@ test('tool results reach the lead, the admin queue, and unlock resources', async
   const csv = await admin('/api/admin/leads.csv');
   assert.match(csv.body, /Tool results/);
   assert.match(csv.body, /eligibility: strong/);
+});
+
+test('career explorer stages and Class 8', () => {
+  assert.deepEqual(Object.values(stages).map(stage => stage.label), ['Classes 8–10', 'Classes 11–12', 'Undergraduate']);
+  assert.equal(stageFor(8), 'discover');
+  assert.equal(stageFor(10), 'discover');
+  assert.equal(stageFor(12), 'decide');
+  assert.equal(classes[0], 8);
+  assert.equal(cleanSignals([{ tool: 'career', summary: { stage: 'decide', note: 'x' } }])[0].tool, 'career');
+});
+
+test('a Class 8 student can register', async () => {
+  const call = client(createApi({ db, env }));
+  const sent = await call('/api/otp', { school: 'greenwood', mobile: '9876500301' });
+  await call('/api/verify', { code: sent.body.demoCode });
+  assert.equal((await call('/api/leads', { ...student, grade: 8 })).status, 200);
+  const login = client(createApi({ db, env }));
+  await login('/api/login', { school: 'greenwood', password: 'greenwood-demo' });
+  const report = (await login('/api/dashboard')).body;
+  assert.equal(report.grades[0].label, 'Class 8');
+  assert.equal(report.grades[0].count, 1);
 });

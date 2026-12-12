@@ -1,4 +1,5 @@
 import { costTool } from './cost.js';
+import { careerTool } from './career.js';
 import { eligibilityTool } from './eligibility.js';
 import { explorerTool } from './explorer.js';
 import { quizTool } from './quiz.js';
@@ -10,6 +11,7 @@ import { escape } from './ui.js';
 import './hindi.js';
 
 export const tools = {
+  career: ['Career explorer', 'Guidance for your stage: discover in Classes 8–10, decide in 11–12, or prepare in college.', careerTool],
   cost: ['Cost & scholarship estimator', 'A step-by-step rough budget in rupees, with scholarships to ask about.', costTool],
   eligibility: ['Eligibility checker', 'See where your Class 12 marks could take you.', eligibilityTool],
   explorer: ['Country & course explorer', 'Browse, shortlist, and compare destinations and courses.', explorerTool],

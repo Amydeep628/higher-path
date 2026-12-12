@@ -20,7 +20,7 @@ export class HttpError extends Error {
 }
 const fail = (status, message) => { throw new HttpError(status, message); };
 
-const signalTools = ['cost', 'eligibility', 'explorer', 'quiz', 'field', 'grades', 'loan', 'counsellor', 'resource'];
+const signalTools = ['career', 'cost', 'eligibility', 'explorer', 'quiz', 'field', 'grades', 'loan', 'counsellor', 'resource'];
 
 // Tool results arrive from the browser, so keep them small and plain: short strings, numbers, or short string lists.
 export function cleanSignals(input) {

@@ -18,7 +18,7 @@ const questions = [
   ['What do you want more of in your future work?', 'Technical challenges and discovery', 'Strategy, growth, and decision-making', 'Communication, creativity, or public impact']
 ];
 
-const interestGroups = [
+export const interestGroups = [
   ['Technology', 'Engineering & Technology', 'Prototype an app or analyse a public dataset.', ['Software Developer', 'Data Scientist', 'Cybersecurity Analyst', 'Robotics Engineer', 'Cloud Engineer']],
   ['Business', 'Business & Economics', 'Compare two businesses and how they serve their customers.', ['Product Manager', 'Operations Analyst', 'Human Resources Manager', 'Management Consultant', 'Supply Chain Planner']],
   ['Healthcare', 'Health & Medicine', 'Compare health roles that involve patients, research, and devices.', ['Biomedical Engineer', 'Physiotherapist', 'Radiographer', 'Public Health Analyst', 'Occupational Therapist']],
@@ -50,7 +50,7 @@ export const destinationGuides = {
 
 export const evaluationTitles = {
   stream: 'Stream Selector Quiz',
-  career: 'Career Awareness Expander',
+  career: 'Career explorer',
   destination: 'Abroad Destination Matcher'
 };
 
@@ -61,14 +61,9 @@ const toggleOptions = (name, values) => `<div class="chips">${values.map((value,
 
 export function evaluationTools() {
   return `<section class="tool evaluation-panel" id="evaluation-stream" hidden aria-label="Stream Selector Quiz"></section>
-  <section class="tool evaluation-panel" id="evaluation-career" hidden aria-label="Career Awareness Expander">
-    <h3>Discover careers to explore</h3>
-    <form>
-      <fieldset><legend>Pick the interests you want to explore</legend>${toggleOptions('interest-area', interestGroups.map(group => group[0]))}</fieldset>
-      <button class="button secondary" type="submit">Show matching careers</button>
-      <p class="status" role="status"></p>
-      <div class="evaluation-results"></div>
-    </form>
+  <section class="tool evaluation-panel" id="evaluation-career" hidden aria-labelledby="evaluation-career-title">
+    <h3 id="evaluation-career-title">Career explorer</h3>
+    <div class="tool-host" data-mount="career"></div>
   </section>
   <section class="tool evaluation-panel" id="evaluation-destination" hidden aria-label="Abroad Destination Matcher">
     <h3>Find destinations to research</h3>
@@ -147,29 +142,6 @@ function showStreamQuiz(panel, answers) {
   render();
 }
 
-function connectCareer(form, answers) {
-  const selectedResults = form.querySelector('.evaluation-results');
-  const output = form.querySelector('[role=status]');
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    const groups = new FormData(form).getAll('interest-area').map(index => interestGroups[index]);
-    output.textContent = groups.length ? '' : text('Choose at least one interest.');
-    selectedResults.innerHTML = groups.map(([interest, field, task, roles]) => `<div class="evaluation-item">
-      <h4>${interest}</h4><p>${task}</p><ul>${roles.map(role => `<li>${role}</li>`).join('')}</ul>
-      <button class="button secondary" type="button" data-field="${field.replaceAll('&', '&amp;')}">Use suggested study field</button>
-    </div>`).join('');
-    if (groups.length) selectedResults.insertAdjacentHTML('beforeend', `<p class="tool-note">Check pay and outlook for your location.
-      <a href="https://www.ncs.gov.in/" target="_blank" rel="noopener noreferrer">India’s National Career Service</a> ·
-      <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener noreferrer">U.S. Occupational Outlook Handbook</a>
-    </p>`);
-    applyLanguage(selectedResults);
-  });
-  selectedResults.addEventListener('click', event => {
-    const selected = event.target.closest('[data-field]');
-    if (selected) fieldOption(answers, selected.dataset.field, output);
-  });
-}
-
 function shortlist(budget, priorities, preferred) {
   const budgetTier = budget === 'unsure' ? null : Math.min(2, Number(budget));
   const costWeight = priorities.includes('0') ? 1.6 : 0;
@@ -215,6 +187,5 @@ function connectDestinations(form, answers) {
 export function connectEvaluations(root, answers) {
   const streamPanel = root.querySelector('#evaluation-stream');
   showStreamQuiz(streamPanel, answers);
-  connectCareer(root.querySelector('#evaluation-career form'), answers);
   connectDestinations(root.querySelector('#evaluation-destination form'), answers);
 }

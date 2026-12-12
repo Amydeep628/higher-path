@@ -521,3 +521,25 @@ meter::-moz-meter-bar {background: var(--leaf)}
   .tools-page .field-pair {grid-template-columns: 1fr}
   .wizard-options {grid-template-columns: 1fr}
 }
+
+/* Career explorer by stage */
+.stage-picker h4, .stage-heading h4 {margin: .1rem 0 .2rem; font-size: 1.15rem}
+.stage-picker h4:focus, .stage-heading h4:focus {outline: none}
+.stage-cards {display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .7rem; margin-top: .6rem}
+.stage-card {display: grid; align-content: start; gap: .25rem; text-align: start; padding: .95rem 1rem; border: 1px solid var(--line); border-top: 4px solid var(--stage, var(--green)); border-radius: 14px; background: var(--white); color: var(--ink)}
+.stage-card:hover {background: #f8faf9}
+.stage-card[aria-pressed="true"] {box-shadow: 0 0 0 2px var(--stage, var(--green))}
+.stage-card strong {font-size: 1.05rem; color: #14304a}
+.stage-card ul {margin: .3rem 0 0; padding-inline-start: 1.1rem; font-size: .84rem; color: var(--muted); line-height: 1.45}
+.stage-label {font-size: .74rem; font-weight: 780; letter-spacing: .08em; text-transform: uppercase; color: var(--stage, var(--green))}
+.stage-discover {--stage: #0f766e}
+.stage-decide {--stage: #b7791f}
+.stage-progress {--stage: #14304a}
+.stage-heading {display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; padding: .7rem .9rem; margin-bottom: .4rem; border-left: 4px solid var(--stage); border-radius: 10px; background: #f8faf9}
+.stage-heading .text-button {margin-inline-start: auto; padding: 0}
+.stage-view .planner-section-body .chips {margin-bottom: .6rem}
+.cluster {padding: .45rem 0; border-bottom: 1px solid var(--line); font-size: .88rem}
+.cluster summary {cursor: pointer; font-weight: 700; color: var(--green)}
+.cluster p {margin: .3rem 0 0}
+.tool-result h4 {margin: .4rem 0 .2rem; font-size: .9rem}
+.tool-result p {margin: .2rem 0}
