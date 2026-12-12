@@ -1,10 +1,11 @@
 {
   "name": "Higher Path by ReckonIT Edu",
+  "description": "Career discovery for Classes 8 to 12 with Orbi the wizard.",
   "short_name": "Higher Path",
   "id": "/",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f1f8f7",
-  "theme_color": "#f1f8f7",
+  "background_color": "#0f0a24",
+  "theme_color": "#0f0a24",
   "icons": [{"src": "/reckonitedu-logo.jpeg", "sizes": "640x640", "type": "image/jpeg", "purpose": "any"}]
 }

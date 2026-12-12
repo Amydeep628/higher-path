@@ -21,6 +21,11 @@
   status = 200
 
 [[redirects]]
+  from = "/school"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/planner"
   to = "/index.html"
   status = 200

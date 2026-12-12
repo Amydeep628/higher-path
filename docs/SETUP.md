@@ -66,7 +66,7 @@ Both options are protected by limits: 4 codes per number per hour, 12 per networ
 - **WhatsApp community:** set `WHATSAPP_COMMUNITY_URL` to your invite link.
 - **Analytics:** create a free [PostHog](https://posthog.com) project and set `POSTHOG_KEY` (and `POSTHOG_HOST=https://eu.i.posthog.com` if you chose the EU region). Events: `landing_viewed`, `step_viewed`, `otp_sent`, `otp_verified`, `lead_submitted` (with intent), and `handoff`. They carry the school code and never any personal details.
 - **Browser reminders:** run `npx web-push generate-vapid-keys` and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (`mailto:` your email).
-- **Visitors without a school link:** set `DEFAULT_SCHOOL` to a school code (for example a `direct` school you add in `/admin`).
+- **Visitors without a school link:** they join the built-in `direct` school, so the home page works with no setup. Set `DEFAULT_SCHOOL` to send them to another school instead.
 - **Custom domain:** add it in Netlify → Domain management, then update `PUBLIC_URL`.
 
 ## 5. Before the first school pilot

@@ -1,5 +1,6 @@
 // Internal page for the Higher Path team: add schools, work the lead queue, export CSV.
 const statuses = ['new', 'contacted', 'counselling', 'applied', 'closed'];
+const requestStatuses = ['new', 'contacted', 'booked', 'paid', 'closed'];
 const dateLabel = value => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(value));
 
 export async function adminPage(ui) {
@@ -23,10 +24,25 @@ async function renderAdmin(ui) {
   const { main, show, api, post, status, listenForm, escape, button, messages } = ui;
   const filters = new URLSearchParams(location.search);
   const query = new URLSearchParams({ school: filters.get('school') || '', intent: filters.get('intent') || '' });
-  const [{ leads }, { schools }] = await Promise.all([api(`/api/admin/leads?${query}`), api('/api/admin/schools')]);
+  const [{ leads }, { schools }, discover] = await Promise.all([api(`/api/admin/leads?${query}`), api('/api/admin/schools'), api('/api/admin/discover')]);
   const option = (value, label, selected) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(label)}</option>`;
   show(`<section class="container report admin">
-    <div class="report-heading"><div><h1>Lead queue</h1><p class="subtext">High-intent students first. Showing up to 300.</p></div>
+    <div class="report-heading"><div><h1>Career discovery leads</h1><p class="subtext">Students and parents from the app, hottest first. Call the counselling requests first.</p></div>
+      <a class="button secondary" href="/api/admin/discover.csv" download>Export CSV</a></div>
+    <div class="table-wrap"><table class="lead-table">
+      <thead><tr><th>Joined</th><th>Warmth</th><th>Student</th><th>Mobile</th><th>Parent</th><th>Progress</th><th>Counselling requests</th></tr></thead>
+      <tbody>${discover.leads.map(lead => `<tr>
+        <td>${dateLabel(lead.created_at)}</td>
+        <td><span class="intent intent-${lead.warmth === 'Hot' ? 'high' : lead.warmth === 'Warm' ? 'medium' : 'low'}">${escape(lead.warmth)}</span></td>
+        <td>${escape(lead.name)}<small>Class ${escape(lead.grade)}${lead.city ? ` · ${escape(lead.city)}` : ''} · ${escape(lead.school)}</small></td>
+        <td><a href="tel:+91${escape(lead.mobile)}">${escape(lead.mobile)}</a><small><a href="https://wa.me/91${escape(lead.mobile)}" target="_blank" rel="noopener">WhatsApp</a></small></td>
+        <td>${lead.parent_mobile ? `${escape(lead.parent_name || 'Parent')}<small><a href="tel:+91${escape(lead.parent_mobile)}">${escape(lead.parent_mobile)}</a></small>` : '–'}</td>
+        <td>${escape(lead.card || 'No card yet')}<small>${lead.quests} quests · ${lead.marks} marks entries</small></td>
+        <td>${lead.requests.map(r => `<div class="request">${escape(r.topic)} <small>by ${escape(r.by)}${r.preferred ? ` · ${escape(r.preferred)}` : ''}</small>
+          <select data-request="${r.id}" aria-label="Status for ${escape(r.topic)}">${requestStatuses.map(value => option(value, value, r.status)).join('')}</select></div>`).join('') || '–'}</td>
+      </tr>`).join('') || '<tr><td colspan="7">No students yet. Share your link.</td></tr>'}</tbody>
+    </table></div>
+    <div class="report-heading"><div><h2>Study abroad lead queue</h2><p class="subtext">High-intent students first. Showing up to 300.</p></div>
       <a class="button secondary" href="/api/admin/leads.csv?${query}" download>Export CSV</a></div>
     <form class="admin-filters" data-filters>
       <label class="field"><span>School</span><select name="school">${option('', 'All schools', query.get('school'))}${schools.map(row => option(row.slug, row.name, query.get('school'))).join('')}</select></label>
@@ -75,6 +91,16 @@ async function renderAdmin(ui) {
     select.addEventListener('change', async () => {
       try {
         await post('/api/admin/lead-status', { id: select.dataset.statusFor, status: select.value });
+        status('Status saved.');
+      } catch (error) {
+        status(error.message, true);
+      }
+    });
+  }
+  for (const select of main.querySelectorAll('[data-request]')) {
+    select.addEventListener('change', async () => {
+      try {
+        await post('/api/admin/request-status', { id: select.dataset.request, status: select.value });
         status('Status saved.');
       } catch (error) {
         status(error.message, true);
