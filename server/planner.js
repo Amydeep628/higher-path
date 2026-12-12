@@ -1,4 +1,5 @@
-const uploadLimit = 5 * 1024 * 1024;
+// Marksheet samples go through a Netlify function, which accepts request bodies up to about 6 MB.
+const uploadLimit = 4 * 1024 * 1024;
 const planningFields = ['destination', 'university', 'programme', 'intake', 'grades', 'english', 'admission'];
 const fileSignatures = {
   'application/pdf': Buffer.from('%PDF-'),
@@ -20,39 +21,27 @@ function approvedContent(content) {
   return { stories, webinars, letterTemplates };
 }
 
-export function createPlanner(db, content) {
+export function createPlanner(db, content, fail) {
   const { stories, webinars, letterTemplates } = approvedContent(content);
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS student_plans (
-      lead_id TEXT PRIMARY KEY REFERENCES leads(id), data TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS marksheets (
-      lead_id TEXT PRIMARY KEY REFERENCES leads(id), filename TEXT NOT NULL, data BLOB NOT NULL
-    );
-  `);
+  const one = async (text, params) => (await db.query(text, params))[0];
+  const loadPlan = async id => (await one('select data from student_plans where lead_id = $1', [id]))?.data || {};
+  const savePlan = (id, data) => db.query(`insert into student_plans (lead_id, data) values ($1, $2::jsonb)
+    on conflict (lead_id) do update set data = excluded.data`, [id, JSON.stringify(data)]);
 
-  const fileName = db.prepare('SELECT filename FROM marksheets WHERE lead_id = ?');
-  const savedPlan = db.prepare('SELECT data FROM student_plans WHERE lead_id = ?');
-  const studentProfile = db.prepare('SELECT profile FROM leads WHERE id = ?');
-  const savePlan = db.prepare(`INSERT INTO student_plans (lead_id, data) VALUES (?, ?)
-    ON CONFLICT (lead_id) DO UPDATE SET data = excluded.data`);
-  const saveFile = db.prepare(`INSERT INTO marksheets (lead_id, filename, data) VALUES (?, ?, ?)
-    ON CONFLICT (lead_id) DO UPDATE SET filename = excluded.filename, data = excluded.data`);
-
-  return async function planner(req, res, path, session, { fail, send, jsonBody, bytes }) {
-    const id = session.lead;
-    if (!id) fail(403, 'Submit your student profile to open the study planner.');
-    if (path === '/api/planner' && req.method === 'GET') {
-      const profile = JSON.parse(studentProfile.get(id).profile);
-      const plan = JSON.parse(savedPlan.get(id)?.data || '{}');
-      return send(res, {
-        plan, filename: fileName.get(id)?.filename, student: profile.name, destinations: profile.destinations,
+  return async function planner(request, path, id, jsonBody) {
+    const method = request.method;
+    if (path === '/api/planner' && method === 'GET') {
+      const lead = await one('select name, destinations from leads where id = $1', [id]);
+      if (!lead) fail(403, 'Submit your student profile to open the study planner.');
+      const file = await one('select filename from marksheets where lead_id = $1', [id]);
+      return { body: {
+        plan: await loadPlan(id), filename: file?.filename, student: lead.name, destinations: lead.destinations,
         stories, webinars, letterTemplates
-      });
+      } };
     }
-    if (path === '/api/planner' && req.method === 'POST') {
-      const body = await jsonBody(req);
-      const data = JSON.parse(savedPlan.get(id)?.data || '{}');
+    if (path === '/api/planner' && method === 'POST') {
+      const body = await jsonBody(request);
+      const data = await loadPlan(id);
       if (body.section === 'profile') {
         if (planningFields.some(field => typeof body[field] !== 'string' || body[field].length > 160)) {
           fail(400, 'Keep each profile answer under 160 characters.');
@@ -72,38 +61,42 @@ export function createPlanner(db, content) {
       } else {
         fail(400, 'Choose a section of the study planner.');
       }
-      savePlan.run(id, JSON.stringify(data));
-      return send(res, { saved: true });
+      await savePlan(id, data);
+      return { body: { saved: true } };
     }
-    if (path === '/api/planner/marksheet' && req.method === 'GET') {
-      const document = db.prepare('SELECT filename, data FROM marksheets WHERE lead_id = ?').get(id);
-      if (!document) fail(404, 'Upload a sample marksheet first.');
-      const filename = encodeURIComponent(document.filename).replace(/'/g, '%27');
-      res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${filename}`);
-      return send(res, document.data, 'application/octet-stream');
+    if (path === '/api/planner/marksheet' && method === 'GET') {
+      const file = await one(`select filename, content_type, encode(data, 'base64') as data from marksheets where lead_id = $1`, [id]);
+      if (!file) fail(404, 'Upload a sample marksheet first.');
+      const filename = encodeURIComponent(file.filename).replace(/'/g, '%27');
+      return { raw: Buffer.from(file.data, 'base64'), type: 'application/octet-stream',
+        headers: { 'Content-Disposition': `attachment; filename*=UTF-8''${filename}` } };
     }
-    if (path === '/api/planner/marksheet' && req.method === 'POST') {
-      if (req.headers['content-type'] === 'application/json') {
-        const body = await jsonBody(req);
+    if (path === '/api/planner/marksheet' && method === 'POST') {
+      const type = request.headers.get('content-type');
+      if (type === 'application/json') {
+        const body = await jsonBody(request);
         if (body.action !== 'remove') fail(400, 'Choose a marksheet to upload or remove.');
-        db.prepare('DELETE FROM marksheets WHERE lead_id = ?').run(id);
-        return send(res, { removed: true });
+        await db.query('delete from marksheets where lead_id = $1', [id]);
+        return { body: { removed: true } };
       }
-      const type = req.headers['content-type'];
       if (!Object.hasOwn(fileSignatures, type)) fail(415, 'Choose a PDF, PNG, or JPEG sample.');
       let name;
       try {
-        name = decodeURIComponent(req.headers['x-file-name'] || '').trim();
+        name = decodeURIComponent(request.headers.get('x-file-name') || '').trim();
       } catch {
         fail(400, 'Choose a file with a valid name.');
       }
       if (!name || name.length > 150 || /[\\/\x00-\x1f\x7f]/.test(name)) fail(400, 'Choose a file with a valid name.');
-      const contents = await bytes(req, uploadLimit, 'Choose a sample smaller than 5 MB.');
+      if (Number(request.headers.get('content-length')) > uploadLimit) fail(413, 'Choose a sample smaller than 4 MB.');
+      const contents = Buffer.from(await request.arrayBuffer());
+      if (contents.length > uploadLimit) fail(413, 'Choose a sample smaller than 4 MB.');
       const signature = fileSignatures[type];
       if (!contents.subarray(0, signature.length).equals(signature)) fail(400, 'The file contents do not match its format.');
-      saveFile.run(id, name, contents);
-      return send(res, { filename: name });
+      await db.query(`insert into marksheets (lead_id, filename, content_type, data) values ($1, $2, $3, decode($4, 'base64'))
+        on conflict (lead_id) do update set filename = excluded.filename, content_type = excluded.content_type, data = excluded.data, created_at = now()`,
+      [id, name, type, contents.toString('base64')]);
+      return { body: { filename: name } };
     }
-    fail(404, 'We couldn’t find that planner action.');
+    return fail(404, 'We couldn’t find that planner action.');
   };
 }

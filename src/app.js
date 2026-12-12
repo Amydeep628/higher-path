@@ -3,16 +3,24 @@ import { guidanceOrbit, connectGuidance } from './guidance.js';
 import { plannerContent, connectPlanner } from './planner.js';
 import { readDraft, saveDraft, clearDraft, downloadReminder, canNotify, schedulePush, cancelPush } from './resume.js';
 import { applyLanguage, currentLanguage, setLanguage } from './language.js';
+import { startAnalytics, track } from './analytics.js';
+import { adminPage } from './admin.js';
+import './style.css';
 
 const header = document.querySelector('#header');
 const main = document.querySelector('#main');
-const slug = location.pathname.startsWith('/s/') ? location.pathname.slice(3) : '';
+const slug = location.pathname.startsWith('/s/') ? decodeURIComponent(location.pathname.slice(3)).replace(/\/$/, '').toLowerCase() : '';
 const dashboard = location.pathname === '/dashboard';
 const plannerPage = location.pathname === '/planner';
+const adminView = location.pathname === '/admin';
+const privacyPage = location.pathname === '/privacy';
 const model = { destinations: [], consent: false, referral: new URLSearchParams(location.search).get('via') === 'friend' };
 let school;
 let demo;
-let demoSchoolAccess;
+let otpMode;
+let firebase;
+let booking;
+let community;
 let pushKey;
 let demoCode;
 let codeMobile;
@@ -35,7 +43,7 @@ const icons = {
 };
 const icon = name => `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-const schoolLink = () => `/s/${encodeURIComponent(school.slug)}`;
+const schoolLink = () => school ? `/s/${encodeURIComponent(school.slug)}` : '/';
 const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 async function api(path, options) {
@@ -88,7 +96,7 @@ const select = (label, name, options, required = true) => `<label class="field">
   ${options.map(item => `<option value="${escape(item)}"${String(model[name]) === String(item) ? ' selected' : ''}>${name === 'grade' ? 'Class ' : ''}${escape(item)}</option>`).join('')}
   </select></label>`;
 const messages = '<p class="status" data-status role="status"></p>';
-const partner = () => `<p class="partner">${icon('school')} In association with ${escape(school.name)}</p>`;
+const partner = () => `<p class="partner">${school.logo ? `<img src="${escape(school.logo)}" alt="" width="28" height="28">` : icon('school')} <span>In association with</span> <span>${escape(school.name)}</span></p>`;
 
 function welcome(moveFocus = false) {
   screen = 0;
@@ -174,7 +182,7 @@ function journey(title, description, content, symbol, progress = '') {
       const output = main.querySelector('[data-draft-status]');
       push.disabled = true;
       try {
-        await schedulePush(post, pushKey, currentLanguage());
+        await schedulePush(post, pushKey, currentLanguage(), school.slug);
         status('Browser reminder scheduled for tomorrow.', false, output);
       } catch (error) {
         status(error.message, true, output);
@@ -226,8 +234,14 @@ function enterGoals() {
 }
 
 async function sendCode() {
-  const data = await post('/api/otp', { school: school.slug, mobile: model.mobile });
-  demoCode = data.demoCode;
+  if (otpMode === 'firebase') {
+    const { sendFirebaseCode } = await import('./otp.js');
+    await sendFirebaseCode(firebase, model.mobile);
+  } else {
+    const data = await post('/api/otp', { school: school.slug, mobile: model.mobile });
+    demoCode = data.demoCode;
+  }
+  track('otp_sent');
   codeMobile = model.mobile;
   verifiedMobile = null;
   resendAt = Date.now() + 30_000;
@@ -235,9 +249,10 @@ async function sendCode() {
 
 function go(step) {
   screen = step;
+  track('step_viewed', { step: steps[step] });
   if (step === 1) {
     frame('Tell us about yourself', 'Start with a few details for your profile.', `
-      ${demo ? '<p class="notice">Local demo. Use sample details and a fictional mobile number.</p>' : ''}
+      ${demo ? '<p class="notice">Demo mode. Use sample details and a fictional mobile number. No SMS is sent.</p>' : ''}
       ${field('Full name', 'name', 'required maxlength="100" autocomplete="name"')}
       ${field('Mobile number', 'mobile', 'required inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="tel-national" placeholder="10-digit Indian mobile number"')}
       <div class="field-pair">${select('Current class', 'grade', classes)}${field('City', 'city', 'required maxlength="100" autocomplete="address-level2"')}</div>
@@ -259,7 +274,13 @@ function go(step) {
        ${field('Verification code', 'code', 'required inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code"')}
        <button type="button" class="text-button" data-resend>Send a new code</button>`, 'Verify and continue');
     listenForm(async data => {
-      await post('/api/verify', { code: data.get('code') });
+      if (otpMode === 'firebase') {
+        const { confirmFirebaseCode } = await import('./otp.js');
+        await post('/api/verify', { idToken: await confirmFirebaseCode(data.get('code')) });
+      } else {
+        await post('/api/verify', { code: data.get('code') });
+      }
+      track('otp_verified');
       demoCode = null;
       verifiedMobile = model.mobile;
       verifiedUntil = Date.now() + 29 * 60_000;
@@ -270,8 +291,9 @@ function go(step) {
       resend.disabled = true;
       try {
         await sendCode();
-        main.querySelector('[data-code]').innerHTML = `Demo code <strong>${escape(demoCode)}</strong>`;
-        status('A new code is ready.');
+        const shown = main.querySelector('[data-code]');
+        if (shown) shown.innerHTML = `Demo code <strong>${escape(demoCode)}</strong>`;
+        status(demoCode ? 'A new code is ready.' : 'A new code has been sent.');
       } catch (error) {
         status(error.message, true);
       } finally {
@@ -294,12 +316,13 @@ function go(step) {
       <div><dt>Guidance goal</dt><dd>${escape(model.guidanceGoal)}</dd></div>
       <div><dt>Destinations</dt><dd>${escape(model.destinations.join(', ') || 'Still exploring')}</dd></div>
       <div><dt>Field of study</dt><dd>${escape(model.course || 'Still exploring')}</dd></div></dl>
-      <label class="consent"><input type="checkbox" name="consent" required ${model.consent ? 'checked' : ''}><span>I agree to share my details with Higher Path for this profile evaluation and counselling follow-up. My school can see aggregate registration statistics.</span></label>`, 'Submit my profile');
+      <label class="consent"><input type="checkbox" name="consent" required ${model.consent ? 'checked' : ''}><span>I agree to share my details with Higher Path by ReckonIT Edu for this profile evaluation and counselling follow-up by call, SMS, or WhatsApp. My school sees only total numbers, not my details. I can withdraw consent at any time. <a href="/privacy" target="_blank" rel="noopener">Privacy notice</a></span></label>`, 'Submit my profile');
     main.querySelector('[data-back]').onclick = enterGoals;
     listenForm(async data => {
       model.consent = data.has('consent');
       const result = await post('/api/leads', { ...model, school: school.slug });
       whatsapp = result.whatsapp;
+      track('lead_submitted', { intent: result.intent });
       clearDraft(school.slug);
       if (pushKey) void cancelPush(post).catch(() => {});
       await confirmation();
@@ -313,17 +336,26 @@ async function confirmation() {
   journey('Your profile is in.', 'Your details have been saved for counselling follow-up.', `
     <div class="finish-actions"><a class="button primary" href="/guide.html" target="_blank" rel="noopener">Open the starter kit ${icon('external')}</a>
     <a class="button secondary" href="/planner">Open my study planner ${icon('arrow')}</a>
-    ${whatsapp ? `<a class="button secondary" href="${escape(whatsapp)}" target="_blank" rel="noopener">Message on WhatsApp ${icon('external')}</a>` : ''}</div>
+    ${whatsapp ? `<a class="button secondary" href="${escape(whatsapp)}" target="_blank" rel="noopener" data-track="whatsapp">Message a counsellor on WhatsApp ${icon('external')}</a>` : ''}
+    ${community ? `<a class="button secondary" href="${escape(community)}" target="_blank" rel="noopener" data-track="community">Join our WhatsApp community ${icon('external')}</a>` : ''}</div>
     <div class="handoff"><h2>Talk to a counsellor</h2>
-    ${demo ? '<p class="handoff-note">Demo requests are saved locally.</p>' : ''}
-    <form><label class="field"><span>Free 15-minute session</span><select name="slot" required><option value="">Loading times…</option></select></label>
-      ${messages}<div class="form-actions">${button('Book a slot')}<button class="button secondary" type="button" data-callback>Request a callback</button></div></form>
+    ${demo ? '<p class="handoff-note">Demo mode: requests are saved but no one is notified.</p>' : ''}
+    ${booking ? `<p class="handoff-note">Pick a free 15-minute session in the counsellor’s calendar, or ask us to call you.</p>
+      <form>${messages}<div class="form-actions"><a class="button primary" href="${escape(booking)}" target="_blank" rel="noopener" data-track="calendar">Book a free session ${icon('external')}</a>
+      <button class="button secondary" type="button" data-callback>Request a callback</button></div></form>` :
+    `<form><label class="field"><span>Free 15-minute session</span><select name="slot" required><option value="">Loading times…</option></select></label>
+      ${messages}<div class="form-actions">${button('Book a slot')}<button class="button secondary" type="button" data-callback>Request a callback</button></div></form>`}
     </div>`, 'check');
+  for (const link of main.querySelectorAll('[data-track]')) link.addEventListener('click', () => track('handoff', { kind: link.dataset.track }));
   const slotSelect = main.querySelector('select');
   const callback = main.querySelector('[data-callback]');
   const renderHandoff = data => status(data.kind === 'booking' ? `Session saved for ${dateLabel(data.slot)}.` : 'Your callback request was saved.');
   async function refreshSlots() {
     const { slots, handoff } = await api('/api/slots');
+    if (!slotSelect) {
+      if (handoff?.kind === 'callback') renderHandoff(handoff);
+      return;
+    }
     slotSelect.replaceChildren(new Option(slots.length ? 'Choose a time' : 'No times available', ''),
       ...slots.map(slot => new Option(dateLabel(slot), slot)));
     applyLanguage(slotSelect);
@@ -333,6 +365,7 @@ async function confirmation() {
     callback.disabled = true;
     try {
       const result = await post('/api/handoff', { kind: 'callback' });
+      track('handoff', { kind: 'callback' });
       await refreshSlots();
       renderHandoff(result);
     } catch (error) {
@@ -344,6 +377,7 @@ async function confirmation() {
   listenForm(async data => {
     try {
       const result = await post('/api/handoff', { kind: 'booking', slot: data.get('slot') });
+      track('handoff', { kind: 'booking' });
       await refreshSlots();
       renderHandoff(result);
     } catch (error) {
@@ -372,15 +406,19 @@ async function openPlanner() {
 }
 
 function login() {
+  const preset = new URLSearchParams(location.search).get('school') || school?.slug || '';
   show(`<section class="container login"><div class="form-panel">
     <h1>School dashboard</h1>
     <p class="subtext">Sign in to view registrations and share your school’s link.</p>
-    ${demoSchoolAccess ? '<p class="notice">Demo school access code <strong>greenwood-demo</strong></p>' : ''}
-    <form><label class="field"><span>School access code</span><input type="password" name="password" required autocomplete="current-password"></label>
+    ${demo ? '<p class="notice">Demo school code <strong>greenwood</strong>, access code <strong>greenwood-demo</strong></p>' : ''}
+    <form><label class="field"><span>School code</span><input name="school" required maxlength="40" autocapitalize="none" autocomplete="username" value="${escape(preset)}"></label>
+      <label class="field"><span>Access code</span><input type="password" name="password" required autocomplete="current-password"></label>
       ${messages}<div class="form-actions">${button('Sign in')}</div></form>
   </div></section>`);
   listenForm(async data => {
-    await post('/api/login', { school: school.slug, password: data.get('password') });
+    await post('/api/login', { school: data.get('school').trim().toLowerCase(), password: data.get('password') });
+    ({ school } = await api('/api/school'));
+    renderHeader();
     await renderDashboard();
   });
 }
@@ -401,7 +439,7 @@ async function renderDashboard() {
     <div class="report-grid">
       <section class="metric"><h2>Registrations</h2><strong>${report.total}</strong><p>${report.highIntent} high-intent ${report.highIntent === 1 ? 'student' : 'students'}</p></section>
       <section class="share"><div><h2>Share with students</h2><p class="subtext">Each registration from this link is attributed to your school.</p>
-        <div class="share-actions"><button class="button secondary" data-copy>${icon('link')} Copy school link</button><a href="/api/qr" download="school-qr.png">Download QR</a></div>${messages}
+        <div class="share-actions"><button class="button secondary" data-copy>${icon('link')} Copy school link</button><a href="/api/qr" download="school-qr.png">Download QR</a><a href="/api/report.csv" download>Download report</a></div>${messages}
         <a class="school-url" href="${escape(report.studentLink)}">${escape(report.studentLink)}</a></div>
         <img src="/api/qr" width="112" height="112" alt="QR code for the school’s student registration page"></section>
       <section class="chart"><h2>Registrations by class</h2>${distribution(report.grades, report.total)}</section>
@@ -426,34 +464,69 @@ async function renderDashboard() {
   };
 }
 
-async function init() {
-  const info = await api(slug ? `/api/school?school=${encodeURIComponent(slug)}` : '/api/school');
-  ({ school, demo, demoSchoolAccess, pushKey } = info);
+function renderHeader() {
+  const studentNav = `<button type="button" class="language-switch" data-language></button><a href="/dashboard">School dashboard ${icon('external')}</a>`;
   header.innerHTML = `<div class="container header-inner">
     <a class="wordmark" href="${schoolLink()}"><img src="/reckonitedu-logo.jpeg" alt="" width="44" height="44"><span>Higher Path<small>by ReckonIT Edu</small></span></a>
-    <nav aria-label="Main navigation">${dashboard ? `<a href="${schoolLink()}">Student page ${icon('external')}</a>` : `<button type="button" class="language-switch" data-language></button><a href="/dashboard">School dashboard ${icon('external')}</a>`}</nav>
+    <nav aria-label="Main navigation">${dashboard || adminView ? (school && dashboard ? `<a href="${schoolLink()}">Student page ${icon('external')}</a>` : '') : studentNav}</nav>
   </div>`;
-  if (!dashboard) {
-    const toggle = header.querySelector('[data-language]');
-    function refreshLanguage() {
-      applyLanguage(header);
-      applyLanguage(main);
-      applyLanguage(document.querySelector('footer'));
-      const hindiSelected = currentLanguage() === 'hi';
-      toggle.lang = hindiSelected ? 'en' : 'hi';
-      toggle.textContent = hindiSelected ? 'English' : 'हिन्दी';
-    }
-    setLanguage(currentLanguage());
-    refreshLanguage();
-    toggle.onclick = () => {
-      setLanguage(currentLanguage() === 'hi' ? 'en' : 'hi');
-      refreshLanguage();
-    };
+}
+
+function setupLanguage() {
+  const toggle = header.querySelector('[data-language]');
+  function refreshLanguage() {
+    applyLanguage(header);
+    applyLanguage(main);
+    applyLanguage(document.querySelector('footer'));
+    const hindiSelected = currentLanguage() === 'hi';
+    toggle.lang = hindiSelected ? 'en' : 'hi';
+    toggle.textContent = hindiSelected ? 'English' : 'हिन्दी';
   }
-  if (plannerPage) await openPlanner();
+  setLanguage(currentLanguage());
+  refreshLanguage();
+  toggle.onclick = () => {
+    setLanguage(currentLanguage() === 'hi' ? 'en' : 'hi');
+    refreshLanguage();
+  };
+}
+
+function noSchool() {
+  show(`<section class="container finish"><h1>Find your school’s link</h1>
+    <p class="subtext">Higher Path is shared by schools. Scan the QR code on your school’s notice board or open the link your school sent you to start your free study abroad evaluation.</p>
+    <p><a href="/dashboard">School staff: open the school dashboard</a></p></section>`);
+}
+
+function privacy() {
+  show(`<section class="container finish privacy"><h1>Privacy notice</h1>
+    <p>Higher Path by ReckonIT Edu collects the details you enter (name, mobile number, email, class, city, and study preferences) to evaluate your study abroad profile and to contact you about counselling by call, SMS, or WhatsApp.</p>
+    <p>We verify your mobile number by SMS. Your school sees only total numbers, such as how many students registered and popular destinations. It does not see your name or contact details.</p>
+    <p>We do not sell your details. We keep them only as long as needed for counselling, and you can ask us to correct or delete them, or withdraw your consent, at any time by messaging your counsellor.</p>
+    <p>If you are under 18, please complete this with a parent or guardian’s knowledge.</p>
+    <p><a href="${schoolLink()}">Back to Higher Path</a></p></section>`);
+}
+
+async function init() {
+  if (adminView) {
+    renderHeader();
+    await adminPage({ main, show, api, post, status, listenForm, escape, button, messages });
+    return;
+  }
+  const info = await api(slug ? `/api/school?school=${encodeURIComponent(slug)}` : '/api/school');
+  ({ school, demo, firebase, booking, community, pushKey } = info);
+  otpMode = info.otp;
+  startAnalytics(info.analytics, school?.slug);
+  renderHeader();
+  if (!dashboard) setupLanguage();
+  if (privacyPage) privacy();
+  else if (plannerPage) await openPlanner();
   else if (dashboard && info.loggedIn) await renderDashboard();
   else if (dashboard) login();
-  else welcome();
+  else if (!school) noSchool();
+  else {
+    if (otpMode === 'unconfigured') demo = false;
+    track('landing_viewed');
+    welcome();
+  }
 }
 
 init().catch(error => show(`<section class="container finish"><h1>Page unavailable</h1><p>${escape(error.message)}</p><a href="/">Go to the welcome page</a></section>`));

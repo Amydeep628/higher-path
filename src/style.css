@@ -403,3 +403,22 @@ meter::-moz-meter-bar {background: var(--leaf)}
   body {background: white}
   .guide .wordmark {display: none}
 }
+
+/* Co-branding, admin queue and privacy page */
+.partner img {flex: none; width: 28px; height: 28px; object-fit: contain; border-radius: 4px}
+#recaptcha {position: fixed; bottom: 0; right: 0}
+.privacy p {max-width: 42rem}
+.admin h2 {margin-top: 2rem}
+.admin-filters {display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0}
+.admin-filters .field {min-width: 12rem}
+.admin-add {margin-top: 1.5rem; max-width: 46rem}
+.table-wrap {overflow-x: auto; border: 1px solid var(--line, #d6e6e3); border-radius: 8px; background: #fff}
+.lead-table {width: 100%; border-collapse: collapse; font-size: .88rem}
+.lead-table th, .lead-table td {text-align: left; padding: .6rem .7rem; border-bottom: 1px solid var(--line, #d6e6e3); vertical-align: top}
+.lead-table th {font-size: .78rem; color: var(--muted); font-weight: 650; white-space: nowrap}
+.lead-table small {display: block; color: var(--muted); margin-top: .15rem}
+.intent {display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-weight: 650; font-size: .78rem}
+.intent-high {background: #d7f5e9; color: #0d5c56}
+.intent-medium {background: #fff1cc; color: #6b4e00}
+.intent-low {background: #eceff1; color: #455a64}
+.share-actions a + a {margin-left: .75rem}
