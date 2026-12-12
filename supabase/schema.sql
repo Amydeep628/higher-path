@@ -112,3 +112,133 @@ create or replace view lead_queue as
   left join handoffs h on h.lead_id = l.id
   order by case l.intent when 'High' then 0 when 'Medium' then 1 else 2 end, l.created_at desc;
 alter view lead_queue set (security_invoker = true);
+
+-- ===== Higher Path for Schools: Career Discovery Programme =====
+
+-- Staff accounts. The principal signs in with the school's access code; teachers and counsellors get their own code.
+create table if not exists staff (
+  id uuid primary key default gen_random_uuid(),
+  school_slug text not null references schools(slug),
+  name text not null check (length(name) between 2 and 100),
+  role text not null check (role in ('teacher', 'counsellor', 'principal')),
+  login text not null check (login ~ '^[a-z0-9-]{3,40}$'),
+  access_hash text not null,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  unique (school_slug, login)
+);
+
+-- A class section such as 10B. Students join with its code.
+create table if not exists sections (
+  id uuid primary key default gen_random_uuid(),
+  school_slug text not null references schools(slug),
+  grade int not null check (grade between 8 and 12),
+  name text not null check (name ~ '^[A-Za-z0-9 -]{1,12}$'),
+  stream text check (stream is null or stream in ('pcm', 'pcb', 'com', 'hum')),
+  join_code text not null unique check (join_code ~ '^[A-Z0-9]{6}$'),
+  teacher_id uuid references staff(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (school_slug, grade, name)
+);
+
+create table if not exists students (
+  id uuid primary key default gen_random_uuid(),
+  school_slug text not null references schools(slug),
+  section_id uuid references sections(id) on delete set null,
+  mobile text not null check (mobile ~ '^[6-9][0-9]{9}$'),
+  name text not null check (length(name) between 2 and 100),
+  grade int not null check (grade between 8 and 12),
+  board text not null default 'cbse',
+  parent_mobile text check (parent_mobile is null or parent_mobile ~ '^[6-9][0-9]{9}$'),
+  parent_name text,
+  city text,
+  consent text not null,
+  last_active timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  unique (school_slug, mobile)
+);
+create index if not exists students_section_idx on students (section_id);
+create index if not exists students_parent_idx on students (parent_mobile);
+
+create table if not exists future_cards (
+  id bigint generated always as identity primary key,
+  student_id uuid not null references students(id) on delete cascade,
+  code text not null,
+  title text not null,
+  careers text[] not null default '{}',
+  scores jsonb not null default '{}',
+  created_at timestamptz not null default now()
+);
+create index if not exists future_cards_student_idx on future_cards (student_id, created_at desc);
+
+create table if not exists quest_progress (
+  student_id uuid not null references students(id) on delete cascade,
+  quest_key text not null,
+  answers jsonb not null default '[]',
+  xp int not null default 0,
+  completed_at timestamptz not null default now(),
+  primary key (student_id, quest_key)
+);
+
+create table if not exists saved_careers (
+  student_id uuid not null references students(id) on delete cascade,
+  career text not null,
+  created_at timestamptz not null default now(),
+  primary key (student_id, career)
+);
+
+create table if not exists marks (
+  id bigint generated always as identity primary key,
+  student_id uuid not null references students(id) on delete cascade,
+  exam text not null,
+  board text not null,
+  subjects jsonb not null,
+  percent numeric(5, 2) not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists marks_student_idx on marks (student_id, created_at desc);
+
+create table if not exists milestones (
+  student_id uuid not null references students(id) on delete cascade,
+  milestone text not null,
+  choice text,
+  counsellor_id uuid references staff(id) on delete set null,
+  counsellor_at timestamptz,
+  parent_at timestamptz,
+  primary key (student_id, milestone)
+);
+
+create table if not exists counsellor_notes (
+  id bigint generated always as identity primary key,
+  student_id uuid not null references students(id) on delete cascade,
+  staff_id uuid references staff(id) on delete set null,
+  note text not null check (length(note) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+
+-- Students and parents asking for a session with a Higher Path career counsellor (the B2C lead).
+create table if not exists counselling_requests (
+  id bigint generated always as identity primary key,
+  student_id uuid not null references students(id) on delete cascade,
+  requested_by text not null check (requested_by in ('student', 'parent')),
+  topic text not null,
+  preferred text,
+  status text not null default 'new' check (status in ('new', 'contacted', 'booked', 'paid', 'closed')),
+  created_at timestamptz not null default now()
+);
+create index if not exists counselling_requests_student_idx on counselling_requests (student_id);
+
+-- Students who come straight to Higher Path (not through a school link) belong to this school.
+-- Its access code cannot be used to sign in.
+insert into schools (slug, name, access_hash) values ('direct', 'Higher Path', 'disabled') on conflict (slug) do nothing;
+
+alter table counselling_requests enable row level security;
+alter table staff enable row level security;
+alter table sections enable row level security;
+alter table students enable row level security;
+alter table future_cards enable row level security;
+alter table quest_progress enable row level security;
+alter table saved_careers enable row level security;
+alter table marks enable row level security;
+alter table milestones enable row level security;
+alter table counsellor_notes enable row level security;

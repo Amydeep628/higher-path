@@ -22,12 +22,16 @@ function localApi() {
         await pg.exec(await readFile('supabase/schema.sql', 'utf8'));
         await pg.query(`insert into schools (slug, name, access_hash) values ($1, $2, $3) on conflict (slug) do nothing`,
           ['greenwood', 'Greenwood International School', await hashAccessCode('greenwood-demo')]);
-        db = { query: async (text, params) => (await pg.query(text, params)).rows };
+        const { seedDemo } = await server.ssrLoadModule('/server/discover.js');
+        await seedDemo(db = { query: async (text, params) => (await pg.query(text, params)).rows });
         env.ADMIN_PASSWORD ||= 'local-admin-password';
         server.httpServer?.once('listening', () => setTimeout(() => {
           const port = server.config.server.port;
           console.log(`\n  Higher Path local preview (mock OTP, local data in .local-data/)\n` +
-            `  Student page:      http://localhost:${port}/s/greenwood\n` +
+            `  Career app (direct): http://localhost:${port}/\n` +
+            `  Student page:      http://localhost:${port}/s/greenwood   class codes GRN08A, GRN10A, GRN12A\n` +
+            `  Study abroad form: http://localhost:${port}/s/greenwood/abroad\n` +
+            `  School staff:      http://localhost:${port}/school   principal / greenwood-demo, teacher-demo / teacher-demo-code, counsellor-demo / counsellor-demo-code\n` +
             `  Free tools:        http://localhost:${port}/s/greenwood/tools\n` +
             `  School dashboard:  http://localhost:${port}/dashboard   school code greenwood, access code greenwood-demo\n` +
             `  Admin:             http://localhost:${port}/admin       password ${env.ADMIN_PASSWORD}\n`);

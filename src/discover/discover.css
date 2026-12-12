@@ -1,0 +1,205 @@
+/* Higher Path Discover: dark, game-like student and parent app. Scoped to body.dz. */
+body.dz {
+  --night: #0f0a24; --night-2: #1a1038; --card: #22164a; --line-dz: #3a2a6e;
+  --violet: #8b5cf6; --lime: #d9f99d; --coral: #fb7185; --text-dz: #f5f3ff; --muted-dz: #c4b5fd;
+  background: radial-gradient(1200px 600px at 50% -10%, #3b0f6b 0%, var(--night) 60%) fixed, var(--night);
+  color: var(--text-dz); color-scheme: dark;
+}
+body.dz .site-header {background: transparent; border-bottom: 0}
+body.dz .site-footer {border-top-color: var(--line-dz); color: var(--muted-dz)}
+body.dz .site-footer a, body.dz a {color: var(--lime)}
+body.dz .wordmark {color: var(--text-dz)}
+body.dz .wordmark small {color: var(--muted-dz)}
+.dz-header nav {display: flex; gap: .5rem}
+body.dz .language-switch, .sound-switch {min-height: 36px; border: 1px solid var(--line-dz); border-radius: 20px; padding: .3rem .7rem; background: var(--night-2); color: var(--lime); font-size: .78rem; font-weight: 700}
+body.dz main {width: min(100% - 1.5rem, 560px); margin-inline: auto; padding-bottom: 5.5rem}
+body.dz :focus-visible {outline-color: var(--lime)}
+
+.dz h1 {font-size: clamp(1.6rem, 6vw, 2.2rem); line-height: 1.12; letter-spacing: -.02em; margin: .4rem 0 .6rem; font-weight: 850}
+.dz h2 {font-size: 1.2rem; margin: 1.4rem 0 .5rem}
+.dz-sub {color: var(--muted-dz); margin: 0 0 1rem}
+.dz-kicker {text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; font-weight: 800; color: var(--lime); margin: 0 0 .3rem}
+.tiny {font-size: .8rem; color: var(--muted-dz)}
+.muted {color: var(--muted-dz)}
+.dz-note {background: #2b1b58; border: 1px dashed var(--violet); border-radius: 14px; padding: .6rem .8rem; font-size: .88rem}
+.dz-note strong {font-size: 1.3rem; letter-spacing: .2em; color: var(--lime)}
+
+.dz-button {display: inline-flex; justify-content: center; align-items: center; min-height: 52px; padding: .8rem 1.3rem; border: 0; border-radius: 999px;
+  background: linear-gradient(90deg, var(--violet), var(--coral)); color: #fff; font-weight: 800; font-size: 1rem; text-decoration: none; width: 100%;
+  box-shadow: 0 8px 24px rgba(139, 92, 246, .35); transition: transform .12s}
+.dz-button:hover {transform: translateY(-1px)}
+.dz-button:active {transform: scale(.98)}
+.dz-button.ghost {background: transparent; border: 2px solid var(--line-dz); box-shadow: none; color: var(--text-dz)}
+body.dz a.dz-button {color: #fff}
+body.dz a.dz-button.ghost {color: var(--text-dz)}
+.text-link {background: none; border: 0; color: var(--lime); text-decoration: underline; padding: .8rem 0; font-weight: 600}
+.dz-actions {display: grid; gap: .6rem; margin: 1rem 0}
+
+/* Intro */
+.dz-intro {position: relative; min-height: 72svh; display: grid; place-content: center; text-align: center; padding: 1rem; overflow: hidden}
+.stars {position: absolute; inset: 0; z-index: -1;
+  background-image: radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 20%, var(--lime), transparent),
+    radial-gradient(2px 2px at 40% 80%, var(--coral), transparent), radial-gradient(1px 1px at 85% 60%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 10% 70%, #fff, transparent), radial-gradient(2px 2px at 55% 45%, var(--muted-dz), transparent);
+  animation: twinkle 4s ease-in-out infinite alternate}
+@keyframes twinkle {from {opacity: .5} to {opacity: 1}}
+.intro-stage {display: grid; place-items: center; margin-bottom: .5rem}
+.intro-stage .orbi, .greeting .orbi, .dz-panel > .orbi {animation: float 3s ease-in-out infinite}
+@keyframes float {50% {transform: translateY(-8px)}}
+.orbi-ring {transform-origin: 158px 132px; animation: spin 2.4s linear infinite}
+@keyframes spin {to {transform: rotate(360deg)}}
+.intro-line {min-height: 2.4em}
+.intro-line.pop {animation: pop .6s cubic-bezier(.2, 1.4, .4, 1)}
+@keyframes pop {from {opacity: 0; transform: translateY(14px) scale(.96)} to {opacity: 1; transform: none}}
+.intro-dots {display: flex; gap: .4rem; justify-content: center; margin: .8rem 0}
+.intro-dots span {width: 26px; height: 5px; border-radius: 4px; background: var(--line-dz)}
+.intro-dots span.on {background: var(--lime)}
+
+/* Panels and forms */
+.dz-panel {background: rgba(34, 22, 74, .75); border: 1px solid var(--line-dz); border-radius: 26px; padding: 1.4rem; margin-top: 1rem; text-align: left; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px)}
+.dz-panel > .orbi, .reveal-burst {display: block; margin: 0 auto}
+.reveal-burst {text-align: center}
+.role-grid {display: grid; gap: .8rem}
+.role-card {text-align: left; background: var(--night-2); border: 2px solid var(--line-dz); border-radius: 20px; padding: 1.1rem; color: var(--text-dz); display: grid; gap: .25rem}
+.role-card strong {font-size: 1.15rem}
+.role-card span {color: var(--muted-dz)}
+.role-card:hover, .swipe-card:hover {border-color: var(--lime)}
+.dz-form {display: grid; gap: .8rem}
+.dz-field {display: grid; gap: .3rem; font-weight: 700; font-size: .9rem}
+.dz-field input, .dz-field select, .dz-field textarea, .subject-row input {background: var(--night); color: var(--text-dz); border: 1.5px solid var(--line-dz); border-radius: 14px; padding: .75rem .85rem; min-height: 48px; font: inherit; width: 100%}
+.dz-pair {display: grid; grid-template-columns: 1fr 1fr; gap: .6rem}
+.dz-check {display: flex; gap: .6rem; font-size: .85rem; color: var(--muted-dz); align-items: flex-start}
+.dz-check input {margin-top: .25rem; width: 20px; height: 20px}
+.dz .status {min-height: 1.2em; margin: 0; font-weight: 600}
+.dz .status.error {color: var(--coral)}
+
+.swipe-options {display: grid; gap: .7rem; margin: 1rem 0}
+.swipe-card {background: var(--night-2); color: var(--text-dz); border: 2px solid var(--line-dz); border-radius: 18px; padding: 1rem 1.1rem; text-align: left; font-size: 1.05rem; font-weight: 700; display: grid; gap: .25rem}
+.swipe-card small {color: var(--muted-dz); font-weight: 500}
+.swipe-card:active {transform: scale(.98)}
+
+.future-card {background: linear-gradient(160deg, #4c1d95, #1e1b4b 70%); border: 2px solid var(--violet); border-radius: 24px; padding: 1.2rem; margin: 1rem 0; box-shadow: 0 0 40px rgba(139, 92, 246, .35)}
+.future-card h2 {font-size: 1.6rem; margin: .2rem 0 .5rem}
+.chips {list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem}
+.chips li {background: rgba(217, 249, 157, .14); color: var(--lime); border-radius: 999px; padding: .35rem .75rem; font-weight: 700; font-size: .85rem}
+
+/* App */
+.dz-app {padding-top: .5rem}
+.greeting {display: flex; gap: .8rem; align-items: center}
+.greeting h1 {font-size: 1.5rem}
+.stat-row {display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 1rem 0}
+.stat-row div {background: var(--card); border-radius: 16px; padding: .7rem; text-align: center; display: grid}
+.stat-row strong {font-size: 1.35rem; color: var(--lime)}
+.stat-row span {font-size: .75rem; color: var(--muted-dz)}
+.dz-card {background: var(--card); border: 1px solid var(--line-dz); border-radius: 20px; padding: 1rem; margin: .8rem 0; display: grid; gap: .5rem}
+.dz-card p {margin: 0}
+.dz-card.cta {background: linear-gradient(135deg, #831843, #4c1d95)}
+.dz-card.inner {background: var(--night-2)}
+.bar {display: block; height: 10px; border-radius: 6px; background: var(--night); overflow: hidden}
+.bar > span {display: block; height: 100%; background: linear-gradient(90deg, var(--lime), var(--violet))}
+.tabbar {position: fixed; bottom: 0; left: 0; right: 0; z-index: 3; display: flex; justify-content: center; gap: .2rem; padding: .5rem .5rem calc(.5rem + env(safe-area-inset-bottom));
+  background: rgba(15, 10, 36, .94); border-top: 1px solid var(--line-dz); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px)}
+.tabbar button {flex: 1; max-width: 110px; min-height: 48px; background: none; border: 0; border-radius: 14px; color: var(--muted-dz); font-weight: 700; font-size: .8rem}
+.tabbar button[aria-current=page] {background: var(--card); color: var(--lime)}
+
+.season h2 small {font-size: .75rem; color: var(--muted-dz); font-weight: 500}
+.season.now h2 {color: var(--lime)}
+.quest-list {list-style: none; padding: 0; display: grid; gap: .5rem}
+.quest-list button {width: 100%; text-align: left; background: var(--card); border: 1.5px solid var(--line-dz); border-radius: 16px; padding: .8rem 1rem; color: var(--text-dz); display: grid; gap: .15rem}
+.quest-list button.done {opacity: .7; border-style: dashed}
+.quest-type {font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--coral); font-weight: 800}
+.multi {border: 0; padding: 0; display: grid; gap: .45rem; margin: 1rem 0}
+.multi label {display: flex; gap: .6rem; align-items: flex-start; background: var(--night-2); border: 1.5px solid var(--line-dz); border-radius: 14px; padding: .7rem .8rem}
+.multi label small {display: block; color: var(--muted-dz)}
+.multi input {width: 20px; height: 20px; margin-top: .1rem; accent-color: var(--lime)}
+.rate {display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin: 1rem 0}
+.rate button, .rate label span {min-width: 46px; min-height: 46px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--line-dz); background: var(--night-2); color: var(--text-dz); font-weight: 800}
+.rate label input {position: absolute; opacity: 0}
+.rate label input:checked + span {background: var(--lime); color: var(--night)}
+.rate label input:focus-visible + span {outline: 2px solid var(--lime)}
+.rate > span {font-size: .78rem; color: var(--muted-dz)}
+.trait-items {padding-left: 1.2rem}
+.trait-items p {margin: .8rem 0 0}
+.trait-items .rate {margin: .3rem 0}
+.stream-fit {list-style: none; padding: 0; display: grid; gap: .6rem}
+.stream-fit .swipe-card {width: 100%}
+.traits {list-style: none; padding: 0; display: grid; gap: .6rem}
+.traits li {display: grid; gap: .2rem}
+.traits small {color: var(--muted-dz)}
+
+.filters {display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .8rem}
+.filters button {border-radius: 999px; border: 1.5px solid var(--line-dz); background: var(--night-2); color: var(--text-dz); padding: .45rem .9rem; font-weight: 700}
+.filters button[aria-pressed=true] {background: var(--lime); color: var(--night); border-color: var(--lime)}
+.career-grid {list-style: none; padding: 0; display: grid; gap: .6rem}
+.career {background: var(--card); border: 1px solid var(--line-dz); border-radius: 18px; padding: .8rem 1rem; display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: start}
+.career summary {cursor: pointer; display: grid; list-style: none}
+.career summary strong {font-size: 1.08rem}
+.career dl {display: grid; gap: .3rem; font-size: .88rem; margin: .4rem 0 0}
+.career dt {color: var(--muted-dz); font-weight: 700}
+.career dd {margin: 0}
+.career .save {border-radius: 999px; border: 1.5px solid var(--lime); background: none; color: var(--lime); padding: .4rem .8rem; font-weight: 800}
+.career .save[aria-pressed=true] {background: var(--lime); color: var(--night)}
+
+.subject-row {display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: .35rem; align-items: center; margin-bottom: .4rem}
+.subject-row:has([name=second]) {grid-template-columns: 2fr 1fr 1fr 1fr auto}
+.subject-row .core {display: flex; gap: .3rem; font-size: .7rem; color: var(--muted-dz); align-items: center}
+.dz-table {width: 100%; border-collapse: collapse; font-size: .9rem}
+.dz-table th, .dz-table td {text-align: left; padding: .4rem; border-bottom: 1px solid var(--line-dz)}
+.readings {display: grid; gap: .35rem; margin: .4rem 0}
+.readings div {display: flex; justify-content: space-between; gap: 1rem}
+.readings dt {color: var(--muted-dz)}
+.readings dd {margin: 0; font-weight: 800}
+.history {list-style: none; padding: 0}
+.history li {display: flex; justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid var(--line-dz)}
+
+.sheet {position: fixed; inset: 0; z-index: 5; background: rgba(5, 3, 15, .7); display: grid; align-items: end; justify-items: center}
+.sheet > * {width: min(100%, 560px); background: var(--night-2); border-radius: 26px 26px 0 0; padding: 1.4rem; border: 1px solid var(--line-dz); text-align: left}
+
+@media (max-width: 420px) {
+  .subject-row, .subject-row:has([name=second]) {grid-template-columns: 1fr 1fr}
+  .subject-row [name=name] {grid-column: 1 / -1}
+}
+@media (prefers-reduced-motion: reduce) {
+  .dz *, .dz *::before {animation: none !important; transition: none !important}
+}
+
+/* Staff portal (light theme) */
+.staff .stats {display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; margin: 1rem 0}
+.staff .stats div {background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 1rem; display: grid}
+.staff .stats strong {font-size: 1.6rem; color: var(--green)}
+.mini-bar {display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: var(--moss); vertical-align: middle; overflow: hidden}
+.mini-bar span {display: block; height: 100%; background: var(--green)}
+.interest-bars {list-style: none; padding: 0; display: grid; gap: .4rem; max-width: 420px}
+.interest-bars li {display: grid; grid-template-columns: 90px 1fr 30px; gap: .6rem; align-items: center}
+.interest-bars .mini-bar {width: 100%}
+.flags {list-style: none; padding: 0; display: grid; gap: .5rem}
+.flags span {color: #b42318; font-size: .88rem}
+.admin-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1.5rem}
+.student-detail {margin-top: 1.5rem}
+.answers div {margin-bottom: .6rem}
+.answers dt {font-weight: 700}
+.answers dd {margin: 0; color: var(--muted)}
+.reminder {width: 100%; font: inherit; padding: .7rem; border-radius: 12px; border: 1px solid var(--line)}
+.admin .request {display: grid; gap: .2rem; margin-bottom: .5rem}
+@media print {
+  .site-header, .site-footer, .share-actions, .admin-grid, [data-logout], .reminder {display: none !important}
+}
+
+.intro-video {width: 100%; max-height: 70svh; border-radius: 20px; background: #000}
+.subject-row .core input {accent-color: var(--lime); width: 18px; height: 18px}
+
+/* iOS: 16px inputs stop Safari zooming in; safe areas for the notch and home bar. */
+body.dz .dz-field input, body.dz .dz-field select, body.dz .dz-field textarea, body.dz .subject-row input {font-size: 16px; -webkit-appearance: none; appearance: none}
+body.dz .dz-field select {background-image: linear-gradient(45deg, transparent 50%, var(--lime) 50%), linear-gradient(135deg, var(--lime) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 2rem}
+body.dz .site-header {padding-top: env(safe-area-inset-top)}
+body.dz main {padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right)}
+body.dz button, body.dz a {-webkit-tap-highlight-color: transparent; touch-action: manipulation}
+.sheet > * {padding-bottom: calc(1.4rem + env(safe-area-inset-bottom))}
+/* Desktop (Windows, Mac): a wider two-column home and a floating tab bar. */
+@media (min-width: 900px) {
+  body.dz main {width: min(100% - 3rem, 760px)}
+  .tabbar {left: 50%; right: auto; transform: translateX(-50%); bottom: 1rem; border: 1px solid var(--line-dz); border-radius: 20px; width: min(600px, 90vw)}
+  .career-grid {grid-template-columns: 1fr 1fr}
+  .role-grid {grid-template-columns: 1fr 1fr}
+}

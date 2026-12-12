@@ -86,7 +86,7 @@ export function toolContext(ui, hooks = {}) {
       if (hooks.talk) return hooks.talk(tool);
       if (!ui.lead()) {
         updateInterest(slug, data => { data.results.counsellor = { summary: { note: `Asked for a counsellor from the ${tool} tool`, from: tool }, at: new Date().toISOString() }; });
-        location.href = `/s/${encodeURIComponent(slug)}?from=${encodeURIComponent(tool)}`;
+        location.href = `/s/${encodeURIComponent(slug)}/abroad?from=${encodeURIComponent(tool)}`;
         return;
       }
       button.disabled = true;
@@ -130,7 +130,7 @@ export function connectHub(root, ui) {
   for (const button of root.querySelectorAll('[data-locked]')) {
     button.onclick = () => {
       ui.track('resource_locked', { resource: button.dataset.locked });
-      location.href = `/s/${encodeURIComponent(ui.school.slug)}?from=resources`;
+      location.href = `/s/${encodeURIComponent(ui.school.slug)}/abroad?from=resources`;
     };
   }
   for (const link of root.querySelectorAll('[data-resource]')) link.addEventListener('click', () => ui.track('resource_opened', { resource: link.dataset.resource }));

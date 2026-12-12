@@ -7,7 +7,10 @@ import { startAnalytics, track } from './analytics.js';
 import { adminPage } from './admin.js';
 import { tools, toolContext, mountTool, hubContent, connectHub } from './tools/index.js';
 import { readInterest, pendingSignals } from './tools/interest.js';
+import { startDiscover } from './discover/app.js';
+import { staffPortal } from './discover/staff.js';
 import './style.css';
+import './discover/discover.css';
 
 const header = document.querySelector('#header');
 const main = document.querySelector('#main');
@@ -18,6 +21,10 @@ const toolsRoute = () => {
   return parts[0] === 's' && parts[2] === 'tools' ? (parts[3] || 'hub') : null;
 };
 const dashboard = location.pathname === '/dashboard';
+const staffView = location.pathname === '/school';
+// The study abroad sign-up now lives at /s/<school>/abroad; /s/<school> opens the career discovery app.
+const abroadView = pathParts[0] === 's' && pathParts[2] === 'abroad';
+const abroadLink = () => `${schoolLink()}/abroad`;
 const plannerPage = location.pathname === '/planner';
 const adminView = location.pathname === '/admin';
 const privacyPage = location.pathname === '/privacy';
@@ -477,7 +484,7 @@ function renderTools(moveFocus = true) {
     <div class="tool-host">${key === 'hub' ? hubContent(ui) : ''}</div>
     ${lead ? '' : `<aside class="tools-banner"><div><strong>Get a free profile evaluation</strong>
       <span>A counsellor reviews your results and calls you. It takes 2 minutes.</span></div>
-      <a class="button primary" href="${schoolLink()}?from=${key === 'hub' ? 'resources' : key}">Start now ${icon('arrow')}</a></aside>`}
+      <a class="button primary" href="${abroadLink()}?from=${key === 'hub' ? 'resources' : key}">Start now ${icon('arrow')}</a></aside>`}
     ${partner()}
   </section>`, moveFocus);
   if (moveFocus) main.querySelector('#tools-title').focus({ preventScroll: true });
@@ -560,7 +567,7 @@ function renderHeader() {
   const studentNav = `<button type="button" class="language-switch" data-language></button><a href="/dashboard">School dashboard ${icon('external')}</a>`;
   header.innerHTML = `<div class="container header-inner">
     <a class="wordmark" href="${schoolLink()}"><img src="/reckonitedu-logo.jpeg" alt="" width="44" height="44"><span>Higher Path<small>by ReckonIT Edu</small></span></a>
-    <nav aria-label="Main navigation">${dashboard || adminView ? (school && dashboard ? `<a href="${schoolLink()}">Student page ${icon('external')}</a>` : '') : studentNav}</nav>
+    <nav aria-label="Main navigation">${dashboard || adminView || staffView ? (school && dashboard ? `<a href="${schoolLink()}">Student page ${icon('external')}</a>` : '') : studentNav}</nav>
   </div>`;
 }
 
@@ -603,6 +610,13 @@ async function init() {
     await adminPage({ main, show, api, post, status, listenForm, escape, button, messages });
     return;
   }
+  if (staffView) {
+    const info = await api('/api/school');
+    school = info.school;
+    renderHeader();
+    await staffPortal({ main, show, api, post, escape, school });
+    return;
+  }
   const info = await api(slug ? `/api/school?school=${encodeURIComponent(slug)}` : '/api/school');
   ({ school, demo, firebase, booking, community, pushKey, lead } = info);
   otpMode = info.otp;
@@ -617,6 +631,10 @@ async function init() {
   else {
     if (otpMode === 'unconfigured') demo = false;
     prefillFromTools();
+    if (!abroadView && !toolsRoute()) {
+      await startDiscover({ main, header, school, demo: otpMode === 'demo', api, post, escape });
+      return;
+    }
     if (toolsRoute()) {
       renderTools(false);
       addEventListener('popstate', () => renderTools());
@@ -626,7 +644,7 @@ async function init() {
     const from = new URLSearchParams(location.search).get('from');
     if (from && startGoals[from]) {
       model.guidanceGoal ||= startGoals[from];
-      history.replaceState(null, '', schoolLink());
+      history.replaceState(null, '', abroadLink());
       track('tool_to_form', { tool: from });
       go(1);
     } else welcome();

@@ -6,6 +6,7 @@ import { createPlanner } from './planner.js';
 import { validSubscription } from './reminders.js';
 import { starterKit } from './guide.js';
 import { resourcePage, resourceKeys } from './resources.js';
+import { createDiscover } from './discover.js';
 
 const mobilePattern = /^[6-9]\d{9}$/;
 const slugPattern = /^[a-z0-9-]{2,40}$/;
@@ -132,6 +133,7 @@ export function createApi({ db, env, content = {}, fetchImpl = fetch, firebaseKe
     return row.count >= limit;
   }
   const recordEvent = scope => db.query('insert into rate_events (scope) values ($1)', [scope]);
+  const discover = createDiscover({ db, fail, rateLimited, recordEvent });
 
   function availableSlots(taken) {
     const takenTimes = new Set(taken.map(value => new Date(value).getTime()));
@@ -202,6 +204,12 @@ export function createApi({ db, env, content = {}, fetchImpl = fetch, firebaseKe
       return { raw: resourcePage(resourceMatch[1], { lead: row, signals }), type: 'text/html; charset=utf-8' };
     }
 
+    if (path.startsWith('/api/discover/') || path.startsWith('/api/staff/') || path === '/api/admin/discover' || path === '/api/admin/discover.csv' || path === '/api/admin/request-status') {
+      const result = await discover(request, session, path, url, jsonBody, clientIp);
+      if (result) return result;
+      fail(404, 'We couldn’t find that page.');
+    }
+
     if (path.startsWith('/api/planner')) {
       if (!session.l) fail(403, 'Submit your student profile to open the study planner.');
       return planner(request, path, session.l, jsonBody);
@@ -216,7 +224,7 @@ export function createApi({ db, env, content = {}, fetchImpl = fetch, firebaseKe
           if (!school) fail(404, 'This school link could not be found.');
         } else if (session.s) school = await schoolBySlug(session.s);
         else if (session.l) school = await one('select s.slug, s.name, s.logo_url from leads l join schools s on s.slug = l.school_slug where l.id = $1', [session.l]);
-        else if (env.DEFAULT_SCHOOL) school = await schoolBySlug(env.DEFAULT_SCHOOL);
+        else school = await schoolBySlug(env.DEFAULT_SCHOOL || 'direct');
         return json({
           school: school && { slug: school.slug, name: school.name, logo: school.logo_url },
           otp: mode, demo: mode === 'demo', firebase: mode === 'firebase' ? firebaseClientConfig(env) : null,
