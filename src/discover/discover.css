@@ -1,19 +1,13 @@
 /* Higher Path Discover: dark, game-like student and parent app. Scoped to body.dz. */
 body.dz {
-  --night: #0f0a24; --night-2: #1a1038; --card: #22164a; --line-dz: #3a2a6e;
-  --violet: #8b5cf6; --lime: #d9f99d; --coral: #fb7185; --text-dz: #f5f3ff; --muted-dz: #c4b5fd;
-  background: radial-gradient(1200px 600px at 50% -10%, #3b0f6b 0%, var(--night) 60%) fixed, var(--night);
-  color: var(--text-dz); color-scheme: dark;
+  /* Same palette, font and shapes as the rest of Higher Path (see src/style.css). */
+  --night: #ffffff; --night-2: #f7fbfa; --card: #ffffff; --line-dz: var(--line);
+  --violet: var(--green); --lime: var(--green); --coral: var(--leaf); --text-dz: var(--ink); --muted-dz: var(--muted);
 }
-body.dz .site-header {background: transparent; border-bottom: 0}
-body.dz .site-footer {border-top-color: var(--line-dz); color: var(--muted-dz)}
-body.dz .site-footer a, body.dz a {color: var(--lime)}
-body.dz .wordmark {color: var(--text-dz)}
-body.dz .wordmark small {color: var(--muted-dz)}
-.dz-header nav {display: flex; gap: .5rem}
-body.dz .language-switch, .sound-switch {min-height: 36px; border: 1px solid var(--line-dz); border-radius: 20px; padding: .3rem .7rem; background: var(--night-2); color: var(--lime); font-size: .78rem; font-weight: 700}
+.dz-header nav {display: flex; gap: .5rem; align-items: center}
+.sound-switch {min-height: 36px; border: 1px solid var(--line); border-radius: 20px; padding: .3rem .6rem; background: var(--white); color: var(--green); font-size: .77rem; font-weight: 700}
+.sound-switch:hover {background: var(--moss)}
 body.dz main {width: min(100% - 1.5rem, 560px); margin-inline: auto; padding-bottom: 5.5rem}
-body.dz :focus-visible {outline-color: var(--lime)}
 
 .dz h1 {font-size: clamp(1.6rem, 6vw, 2.2rem); line-height: 1.12; letter-spacing: -.02em; margin: .4rem 0 .6rem; font-weight: 850}
 .dz h2 {font-size: 1.2rem; margin: 1.4rem 0 .5rem}
@@ -21,26 +15,33 @@ body.dz :focus-visible {outline-color: var(--lime)}
 .dz-kicker {text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; font-weight: 800; color: var(--lime); margin: 0 0 .3rem}
 .tiny {font-size: .8rem; color: var(--muted-dz)}
 .muted {color: var(--muted-dz)}
-.dz-note {background: #2b1b58; border: 1px dashed var(--violet); border-radius: 14px; padding: .6rem .8rem; font-size: .88rem}
+.dz-note {background: var(--moss); border: 1px dashed #a9c6c1; border-radius: 14px; padding: .6rem .8rem; font-size: .88rem}
 .dz-note strong {font-size: 1.3rem; letter-spacing: .2em; color: var(--lime)}
 
 .dz-button {display: inline-flex; justify-content: center; align-items: center; min-height: 52px; padding: .8rem 1.3rem; border: 0; border-radius: 999px;
-  background: linear-gradient(90deg, var(--violet), var(--coral)); color: #fff; font-weight: 800; font-size: 1rem; text-decoration: none; width: 100%;
-  box-shadow: 0 8px 24px rgba(139, 92, 246, .35); transition: transform .12s}
+  background: var(--green); color: #fff; font-weight: 750; font-size: 1rem; text-decoration: none; width: 100%; transition: background-color .17s, transform .12s}
+.dz-button:hover {background: #0b5e58}
 .dz-button:hover {transform: translateY(-1px)}
 .dz-button:active {transform: scale(.98)}
-.dz-button.ghost {background: transparent; border: 2px solid var(--line-dz); box-shadow: none; color: var(--text-dz)}
+.dz-button.ghost {background: transparent; border: 1px solid #a9c6c1; color: var(--green)}
+.dz-button.ghost:hover {background: var(--moss)}
 body.dz a.dz-button {color: #fff}
-body.dz a.dz-button.ghost {color: var(--text-dz)}
-.text-link {background: none; border: 0; color: var(--lime); text-decoration: underline; padding: .8rem 0; font-weight: 600}
+body.dz a.dz-button.ghost {color: var(--green)}
+.text-link {background: none; border: 0; color: var(--green); text-decoration: underline; padding: .8rem 0; font-weight: 600}
 .dz-actions {display: grid; gap: .6rem; margin: 1rem 0}
 
 /* Intro */
-.dz-intro {position: relative; min-height: 72svh; display: grid; place-content: center; text-align: center; padding: 1rem; overflow: hidden}
+.dz-intro {position: relative; isolation: isolate; min-height: 72svh; display: grid; place-content: center; text-align: center; padding: 1.5rem 1rem; margin-top: 1rem; overflow: hidden;
+  border-radius: 24px; color: #fff; background: linear-gradient(152deg, #62d8c8 0%, #209e92 50%, #0b726b 100%)}
+.dz-intro .dz-sub, .dz-intro .tiny {color: #e4fff8}
+.dz-intro .text-link {color: #fff}
+.dz-intro .dz-button {background: #fff; color: var(--green)}
+.dz-intro .dz-button:hover {background: #e4fff8}
+.dz-intro .dz-button.ghost {background: transparent; color: #fff; border-color: rgba(255,255,255,.7)}
 .stars {position: absolute; inset: 0; z-index: -1;
-  background-image: radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 20%, var(--lime), transparent),
-    radial-gradient(2px 2px at 40% 80%, var(--coral), transparent), radial-gradient(1px 1px at 85% 60%, #fff, transparent),
-    radial-gradient(1.5px 1.5px at 10% 70%, #fff, transparent), radial-gradient(2px 2px at 55% 45%, var(--muted-dz), transparent);
+  background-image: radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 20%, #e4fff8, transparent),
+    radial-gradient(2px 2px at 40% 80%, #c1f3e7, transparent), radial-gradient(1px 1px at 85% 60%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 10% 70%, #fff, transparent), radial-gradient(2px 2px at 55% 45%, #d1fff3, transparent);
   animation: twinkle 4s ease-in-out infinite alternate}
 @keyframes twinkle {from {opacity: .5} to {opacity: 1}}
 .intro-stage {display: grid; place-items: center; margin-bottom: .5rem}
@@ -52,11 +53,11 @@ body.dz a.dz-button.ghost {color: var(--text-dz)}
 .intro-line.pop {animation: pop .6s cubic-bezier(.2, 1.4, .4, 1)}
 @keyframes pop {from {opacity: 0; transform: translateY(14px) scale(.96)} to {opacity: 1; transform: none}}
 .intro-dots {display: flex; gap: .4rem; justify-content: center; margin: .8rem 0}
-.intro-dots span {width: 26px; height: 5px; border-radius: 4px; background: var(--line-dz)}
-.intro-dots span.on {background: var(--lime)}
+.intro-dots span {width: 26px; height: 5px; border-radius: 4px; background: rgba(255,255,255,.35)}
+.intro-dots span.on {background: #fff}
 
 /* Panels and forms */
-.dz-panel {background: rgba(34, 22, 74, .75); border: 1px solid var(--line-dz); border-radius: 26px; padding: 1.4rem; margin-top: 1rem; text-align: left; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px)}
+.dz-panel {background: var(--white); border: 1px solid var(--line); border-radius: 24px; padding: 1.4rem; margin-top: 1rem; text-align: left}
 .dz-panel > .orbi, .reveal-burst {display: block; margin: 0 auto}
 .reveal-burst {text-align: center}
 .role-grid {display: grid; gap: .8rem}
@@ -78,10 +79,11 @@ body.dz a.dz-button.ghost {color: var(--text-dz)}
 .swipe-card small {color: var(--muted-dz); font-weight: 500}
 .swipe-card:active {transform: scale(.98)}
 
-.future-card {background: linear-gradient(160deg, #4c1d95, #1e1b4b 70%); border: 2px solid var(--violet); border-radius: 24px; padding: 1.2rem; margin: 1rem 0; box-shadow: 0 0 40px rgba(139, 92, 246, .35)}
+.future-card {background: linear-gradient(152deg, #62d8c8 0%, #209e92 50%, #0b726b 100%); color: #fff; border-radius: 24px; padding: 1.2rem; margin: 1rem 0}
+.future-card .dz-kicker, .future-card .muted, .future-card .tiny {color: #e4fff8}
 .future-card h2 {font-size: 1.6rem; margin: .2rem 0 .5rem}
 .chips {list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem}
-.chips li {background: rgba(217, 249, 157, .14); color: var(--lime); border-radius: 999px; padding: .35rem .75rem; font-weight: 700; font-size: .85rem}
+.chips li {background: var(--moss); color: var(--green); border-radius: 999px; padding: .35rem .75rem; font-weight: 700; font-size: .85rem}
 
 /* App */
 .dz-app {padding-top: .5rem}
@@ -93,14 +95,14 @@ body.dz a.dz-button.ghost {color: var(--text-dz)}
 .stat-row span {font-size: .75rem; color: var(--muted-dz)}
 .dz-card {background: var(--card); border: 1px solid var(--line-dz); border-radius: 20px; padding: 1rem; margin: .8rem 0; display: grid; gap: .5rem}
 .dz-card p {margin: 0}
-.dz-card.cta {background: linear-gradient(135deg, #831843, #4c1d95)}
+.dz-card.cta {background: var(--moss); border-color: #a9c6c1}
 .dz-card.inner {background: var(--night-2)}
-.bar {display: block; height: 10px; border-radius: 6px; background: var(--night); overflow: hidden}
-.bar > span {display: block; height: 100%; background: linear-gradient(90deg, var(--lime), var(--violet))}
+.bar {display: block; height: 10px; border-radius: 6px; background: var(--moss); overflow: hidden}
+.bar > span {display: block; height: 100%; background: linear-gradient(90deg, #62d8c8, var(--green))}
 .tabbar {position: fixed; bottom: 0; left: 0; right: 0; z-index: 3; display: flex; justify-content: center; gap: .2rem; padding: .5rem .5rem calc(.5rem + env(safe-area-inset-bottom));
-  background: rgba(15, 10, 36, .94); border-top: 1px solid var(--line-dz); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px)}
+  background: rgba(255, 255, 255, .96); border-top: 1px solid var(--line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px)}
 .tabbar button {flex: 1; max-width: 110px; min-height: 48px; background: none; border: 0; border-radius: 14px; color: var(--muted-dz); font-weight: 700; font-size: .8rem}
-.tabbar button[aria-current=page] {background: var(--card); color: var(--lime)}
+.tabbar button[aria-current=page] {background: var(--moss); color: var(--green)}
 
 .season h2 small {font-size: .75rem; color: var(--muted-dz); font-weight: 500}
 .season.now h2 {color: var(--lime)}
@@ -115,7 +117,7 @@ body.dz a.dz-button.ghost {color: var(--text-dz)}
 .rate {display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin: 1rem 0}
 .rate button, .rate label span {min-width: 46px; min-height: 46px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--line-dz); background: var(--night-2); color: var(--text-dz); font-weight: 800}
 .rate label input {position: absolute; opacity: 0}
-.rate label input:checked + span {background: var(--lime); color: var(--night)}
+.rate label input:checked + span {background: var(--lime); color: #fff}
 .rate label input:focus-visible + span {outline: 2px solid var(--lime)}
 .rate > span {font-size: .78rem; color: var(--muted-dz)}
 .trait-items {padding-left: 1.2rem}
@@ -138,7 +140,7 @@ body.dz a.dz-button.ghost {color: var(--text-dz)}
 .career dt {color: var(--muted-dz); font-weight: 700}
 .career dd {margin: 0}
 .career .save {border-radius: 999px; border: 1.5px solid var(--lime); background: none; color: var(--lime); padding: .4rem .8rem; font-weight: 800}
-.career .save[aria-pressed=true] {background: var(--lime); color: var(--night)}
+.career .save[aria-pressed=true] {background: var(--lime); color: #fff}
 
 .subject-row {display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: .35rem; align-items: center; margin-bottom: .4rem}
 .subject-row:has([name=second]) {grid-template-columns: 2fr 1fr 1fr 1fr auto}
@@ -152,8 +154,8 @@ body.dz a.dz-button.ghost {color: var(--text-dz)}
 .history {list-style: none; padding: 0}
 .history li {display: flex; justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid var(--line-dz)}
 
-.sheet {position: fixed; inset: 0; z-index: 5; background: rgba(5, 3, 15, .7); display: grid; align-items: end; justify-items: center}
-.sheet > * {width: min(100%, 560px); background: var(--night-2); border-radius: 26px 26px 0 0; padding: 1.4rem; border: 1px solid var(--line-dz); text-align: left}
+.sheet {position: fixed; inset: 0; z-index: 5; background: rgba(31, 42, 55, .45); display: grid; align-items: end; justify-items: center}
+.sheet > * {width: min(100%, 560px); background: var(--white); border-radius: 26px 26px 0 0; padding: 1.4rem; border: 1px solid var(--line-dz); text-align: left}
 
 @media (max-width: 420px) {
   .subject-row, .subject-row:has([name=second]) {grid-template-columns: 1fr 1fr}
@@ -190,9 +192,11 @@ body.dz a.dz-button.ghost {color: var(--text-dz)}
 
 /* iOS: 16px inputs stop Safari zooming in; safe areas for the notch and home bar. */
 body.dz .dz-field input, body.dz .dz-field select, body.dz .dz-field textarea, body.dz .subject-row input {font-size: 16px; -webkit-appearance: none; appearance: none}
+.subject-row .core input {-webkit-appearance: auto; appearance: auto}
 body.dz .dz-field select {background-image: linear-gradient(45deg, transparent 50%, var(--lime) 50%), linear-gradient(135deg, var(--lime) 50%, transparent 50%);
   background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 2rem}
 body.dz .site-header {padding-top: env(safe-area-inset-top)}
+.dz-links {display: grid; gap: .6rem; margin-top: 1rem}
 body.dz main {padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right)}
 body.dz button, body.dz a {-webkit-tap-highlight-color: transparent; touch-action: manipulation}
 .sheet > * {padding-bottom: calc(1.4rem + env(safe-area-inset-bottom))}
@@ -202,4 +206,15 @@ body.dz button, body.dz a {-webkit-tap-highlight-color: transparent; touch-actio
   .tabbar {left: 50%; right: auto; transform: translateX(-50%); bottom: 1rem; border: 1px solid var(--line-dz); border-radius: 20px; width: min(600px, 90vw)}
   .career-grid {grid-template-columns: 1fr 1fr}
   .role-grid {grid-template-columns: 1fr 1fr}
+}
+
+.future-card .chips li {background: rgba(255,255,255,.2); color: #fff}
+.dz-intro h1:focus, .dz h1:focus {outline: none}
+.subject-row .core input {width: 18px; height: 18px; min-height: 0; padding: 0; border: 0}
+.sound-switch {white-space: nowrap}
+@media (max-width: 420px) {
+  .dz-header {gap: 8px}
+  .dz-header .wordmark {font-size: 1.05rem}
+  .dz-header nav a {font-size: .8rem}
+  .dz-header .wordmark img {width: 36px; height: 36px}
 }

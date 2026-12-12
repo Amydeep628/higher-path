@@ -2,7 +2,7 @@ import { addTranslations } from '../language.js';
 
 // Hindi for the discover app's interface and Orbi's intro. Quest and career content is English for now.
 addTranslations([
-  ['Sound on', 'आवाज़ चालू'], ['Sound off', 'आवाज़ बंद'], ['Career discovery', 'करियर की खोज'],
+  ['On', 'चालू'], ['Off', 'बंद'], ['Music', 'संगीत'], ['Career discovery', 'करियर की खोज'],
   ['Your future is calling.', 'आपका भविष्य बुला रहा है।'],
   ['A 20-second intro from Orbi, the wizard who reads futures.', 'ऑर्बी की 20 सेकंड की झलक, वह जादूगर जो भविष्य पढ़ता है।'],
   ['Play with sound', 'आवाज़ के साथ चलाएँ'], ['Play without sound', 'बिना आवाज़ चलाएँ'], ['Skip intro', 'इंट्रो छोड़ें'],
@@ -63,6 +63,8 @@ addTranslations([
   ['Saved. Your parent can now sign in with this number.', 'सेव हो गया। अब आपके अभिभावक इस नंबर से साइन इन कर सकते हैं।'],
   ['Write a line or two first.', 'पहले एक-दो लाइन लिखें।'], ['Rate every line first.', 'पहले हर लाइन को रेट करें।'], ['Pick at least one.', 'कम से कम एक चुनें।'],
   ['On iPhone, turn off silent mode to hear the music.', 'iPhone पर संगीत सुनने के लिए साइलेंट मोड बंद करें।'],
+  ['Free study abroad evaluation', 'विदेश में पढ़ाई का मुफ़्त आकलन'],
+  ['Costs, eligibility and countries, and a free profile evaluation.', 'खर्च, पात्रता और देश, और मुफ़्त प्रोफ़ाइल आकलन।'],
   ['Back to my family', 'परिवार पर वापस'], ['Take the reading together', 'साथ में रीडिंग लें'],
   ['No Future Card yet. Take Orbi’s 1-minute reading together, or ask them to sign in with their own number.', 'अभी फ़्यूचर कार्ड नहीं है। ऑर्बी की 1 मिनट की रीडिंग साथ में लें, या बच्चे से अपने नंबर से साइन इन करने को कहें।'],
   ['Career discovery and study abroad guidance for Classes 8–12', 'कक्षा 8–12 के लिए करियर की खोज और विदेश में पढ़ाई का मार्गदर्शन'],

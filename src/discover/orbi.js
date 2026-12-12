@@ -4,26 +4,26 @@
 
 export function orbi(mood = 'happy', size = 160) {
   const eyes = mood === 'sleepy'
-    ? '<path d="M70 92q8 6 16 0M104 92q8 6 16 0" stroke="#1b1036" stroke-width="4" stroke-linecap="round" fill="none"/>'
+    ? '<path d="M70 92q8 6 16 0M104 92q8 6 16 0" stroke="#1f2a37" stroke-width="4" stroke-linecap="round" fill="none"/>'
     : mood === 'wink'
-      ? '<circle cx="78" cy="92" r="8" fill="#1b1036"/><circle cx="81" cy="89" r="2.6" fill="#fff"/><path d="M104 93q8 -6 16 0" stroke="#1b1036" stroke-width="4" stroke-linecap="round" fill="none"/>'
-      : '<circle cx="78" cy="92" r="8" fill="#1b1036"/><circle cx="112" cy="92" r="8" fill="#1b1036"/><circle cx="81" cy="89" r="2.6" fill="#fff"/><circle cx="115" cy="89" r="2.6" fill="#fff"/>';
-  const mouth = mood === 'thinking' ? '<path d="M88 112h14" stroke="#1b1036" stroke-width="4" stroke-linecap="round"/>'
-    : '<path d="M84 109q11 10 22 0" stroke="#1b1036" stroke-width="4" stroke-linecap="round" fill="none"/>';
+      ? '<circle cx="78" cy="92" r="8" fill="#1f2a37"/><circle cx="81" cy="89" r="2.6" fill="#fff"/><path d="M104 93q8 -6 16 0" stroke="#1f2a37" stroke-width="4" stroke-linecap="round" fill="none"/>'
+      : '<circle cx="78" cy="92" r="8" fill="#1f2a37"/><circle cx="112" cy="92" r="8" fill="#1f2a37"/><circle cx="81" cy="89" r="2.6" fill="#fff"/><circle cx="115" cy="89" r="2.6" fill="#fff"/>';
+  const mouth = mood === 'thinking' ? '<path d="M88 112h14" stroke="#1f2a37" stroke-width="4" stroke-linecap="round"/>'
+    : '<path d="M84 109q11 10 22 0" stroke="#1f2a37" stroke-width="4" stroke-linecap="round" fill="none"/>';
   return `<svg class="orbi orbi-${mood}" viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="Orbi the wizard">
     <defs>
-      <linearGradient id="orbi-robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>
-      <radialGradient id="orbi-glow"><stop offset="0" stop-color="#d9f99d"/><stop offset="1" stop-color="#d9f99d" stop-opacity="0"/></radialGradient>
+      <linearGradient id="orbi-robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#209e92"/><stop offset="1" stop-color="#0b726b"/></linearGradient>
+      <radialGradient id="orbi-glow"><stop offset="0" stop-color="#c1f3e7"/><stop offset="1" stop-color="#c1f3e7" stop-opacity="0"/></radialGradient>
     </defs>
     <circle cx="100" cy="118" r="80" fill="url(#orbi-glow)" opacity=".35"/>
     <path d="M100 8 L148 74 Q100 64 52 74 Z" fill="url(#orbi-robe)"/>
-    <circle cx="124" cy="40" r="4" fill="#d9f99d"/><circle cx="90" cy="30" r="2.5" fill="#fb7185"/>
-    <path d="M100 8 q18 -6 22 8" stroke="#8b5cf6" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <circle cx="124" cy="40" r="4" fill="#c1f3e7"/><circle cx="90" cy="30" r="2.5" fill="#ffd27a"/>
+    <path d="M100 8 q18 -6 22 8" stroke="#209e92" stroke-width="6" fill="none" stroke-linecap="round"/>
     <path d="M46 182 Q48 70 100 66 Q152 70 154 182 Z" fill="url(#orbi-robe)"/>
     <ellipse cx="95" cy="100" rx="40" ry="34" fill="#ffe4d6"/>
     ${eyes}${mouth}
-    <circle cx="66" cy="106" r="6" fill="#fb7185" opacity=".45"/><circle cx="124" cy="106" r="6" fill="#fb7185" opacity=".45"/>
-    <g class="orbi-ring"><ellipse cx="158" cy="132" rx="24" ry="9" fill="none" stroke="#d9f99d" stroke-width="3.5"/><circle cx="158" cy="132" r="7" fill="#d9f99d"/></g>
+    <circle cx="66" cy="106" r="6" fill="#f59e8b" opacity=".5"/><circle cx="124" cy="106" r="6" fill="#f59e8b" opacity=".5"/>
+    <g class="orbi-ring"><ellipse cx="158" cy="132" rx="24" ry="9" fill="none" stroke="#62d8c8" stroke-width="3.5"/><circle cx="158" cy="132" r="7" fill="#62d8c8"/></g>
     <path d="M140 150 q10 -8 16 -14" stroke="#ffe4d6" stroke-width="9" stroke-linecap="round" fill="none"/>
   </svg>`;
 }

@@ -20,7 +20,6 @@ export async function startDiscover(ui) {
   let role = null;
 
   document.body.classList.add('dz');
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0f0a24');
   const status = (message, error = false) => {
     const target = main.querySelector('[data-status]');
     if (!target) return;
@@ -38,21 +37,29 @@ export async function startDiscover(ui) {
     try { await fn(event); } catch (error) { status(error.message, true); } finally { buttons.forEach(b => { b.disabled = false; }); }
   };
 
+  // The site's usual header, plus a sound switch for Orbi's music.
   function renderHeader() {
     header.innerHTML = `<div class="container header-inner dz-header">
-      <a class="wordmark" href="${location.pathname}"><img src="/reckonitedu-logo.jpeg" alt="" width="40" height="40"><span>Higher Path<small>${school.slug === 'direct' ? 'Career discovery' : escape(school.name)}</small></span></a>
-      <nav aria-label="Main navigation"><button type="button" class="language-switch" data-language></button>
-      <button type="button" class="sound-switch" data-sound aria-pressed="${music.playing}">${music.playing ? 'Sound on' : 'Sound off'}</button></nav></div>`;
+      <a class="wordmark" href="${location.pathname}"><img src="/reckonitedu-logo.jpeg" alt="" width="44" height="44"><span>Higher Path<small>by ReckonIT Edu</small></span></a>
+      <nav aria-label="Main navigation"><button type="button" class="sound-switch" data-sound aria-pressed="${music.playing}" aria-label="Music">♪ <span>${music.playing ? 'On' : 'Off'}</span></button>
+      <button type="button" class="language-switch" data-language></button><a href="/dashboard" aria-label="School dashboard">School dashboard <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a></nav></div>`;
     const toggle = header.querySelector('[data-language]');
-    const paint = () => { toggle.textContent = currentLanguage() === 'hi' ? 'English' : 'हिन्दी'; applyLanguage(header); };
+    const paint = () => { toggle.lang = currentLanguage() === 'hi' ? 'en' : 'hi'; toggle.textContent = currentLanguage() === 'hi' ? 'English' : 'हिन्दी'; applyLanguage(header); applyLanguage(document.querySelector('footer')); };
     paint();
     toggle.onclick = () => { setLanguage(currentLanguage() === 'hi' ? 'en' : 'hi'); paint(); applyLanguage(main); };
     header.querySelector('[data-sound]').onclick = event => {
       if (music.playing) music.stop(); else music.start();
       event.currentTarget.setAttribute('aria-pressed', music.playing);
-      event.currentTarget.textContent = text(music.playing ? 'Sound on' : 'Sound off');
+      event.currentTarget.querySelector('span').textContent = text(music.playing ? 'On' : 'Off');
     };
   }
+
+  // Everything from the original site stays one tap away.
+  const base = `/s/${encodeURIComponent(school.slug)}`;
+  const siteLinks = () => `<div class="dz-links">
+    <a class="dz-button ghost" href="${base}/abroad">Free study abroad evaluation</a>
+    <a class="dz-button ghost" href="${base}/tools">Free study abroad tools</a></div>
+    ${school.slug === 'direct' ? '' : `<p class="partner"><span>In association with</span> <span>${escape(school.name)}</span></p>`}`;
 
   // ---------- Intro ----------
   function intro() {
@@ -127,6 +134,7 @@ export async function startDiscover(ui) {
         <button class="role-card" data-role="parent" type="button"><strong>I’m a parent</strong><span>See your child’s strengths, marks and options.</span></button>
       </div>
       <button class="text-link" data-replay type="button">Watch the intro again</button>
+      ${siteLinks()}
     </section>`);
     for (const button of main.querySelectorAll('[data-role]')) button.onclick = () => { role = button.dataset.role; mobileStep(); };
     main.querySelector('[data-replay]').onclick = () => intro();
@@ -293,16 +301,16 @@ export async function startDiscover(ui) {
     canvas.width = 1080; canvas.height = 1920;
     const g = canvas.getContext('2d');
     const bg = g.createLinearGradient(0, 0, 0, 1920);
-    bg.addColorStop(0, '#120a2a'); bg.addColorStop(1, '#3b0f6b');
+    bg.addColorStop(0, '#62d8c8'); bg.addColorStop(0.5, '#209e92'); bg.addColorStop(1, '#0b726b');
     g.fillStyle = bg; g.fillRect(0, 0, 1080, 1920);
     for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${(i % 7) / 10 + 0.1})`; g.fillRect((i * 389) % 1080, (i * 577) % 1920, 3, 3); }
-    g.fillStyle = '#d9f99d'; g.font = '700 54px sans-serif'; g.textAlign = 'center';
+    g.fillStyle = '#e4fff8'; g.font = '700 54px sans-serif'; g.textAlign = 'center';
     g.fillText(text('Orbi’s Future Card'), 540, 520);
     g.fillStyle = '#ffffff'; g.font = '800 96px sans-serif';
     g.fillText(card.title, 540, 700);
-    g.font = '500 52px sans-serif'; g.fillStyle = '#e9d5ff';
+    g.font = '500 52px sans-serif'; g.fillStyle = '#e4fff8';
     card.careers.forEach((id, i) => g.fillText(careerById[id]?.name || id, 540, 900 + i * 90));
-    g.fillStyle = '#fb7185'; g.font = '700 44px sans-serif';
+    g.fillStyle = '#ffffff'; g.font = '700 44px sans-serif';
     g.fillText(school.slug === 'direct' ? 'Higher Path' : `Higher Path · ${school.name}`, 540, 1600);
     // Phones (iOS and Android) open the share sheet, so it can go straight to Instagram or WhatsApp. Desktops download it.
     canvas.toBlob(async blob => {
@@ -364,8 +372,7 @@ export async function startDiscover(ui) {
         <div class="bar" role="img" aria-label="${seasonDone} of ${inSeason.length} quests done"><span style="width:${inSeason.length ? seasonDone / inSeason.length * 100 : 0}%"></span></div>
         ${next ? `<button class="dz-button" type="button" data-quest="${next.key}">${escape(next.title)} · ${next.minutes} min</button>` : ''}</div>
       ${counselCta()}
-      <div class="dz-card"><strong>Thinking of studying abroad?</strong><p>Costs, eligibility and countries in our free tools.</p>
-        <a class="dz-button ghost" href="${school.slug === 'direct' ? '/s/direct' : `/s/${encodeURIComponent(school.slug)}`}/tools">Open study abroad tools</a></div>
+      <div class="dz-card"><strong>Thinking of studying abroad?</strong><p>Costs, eligibility and countries, and a free profile evaluation.</p>${siteLinks()}</div>
       <button class="text-link" type="button" data-redo>Get a new reading from Orbi</button>`;
   }
 
