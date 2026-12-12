@@ -1,5 +1,6 @@
 // Higher Path Discover: the student and parent app. Intro with Orbi, OTP login, then the tools.
 import { orbi, createMusic } from './orbi.js';
+import { animateOrbis, cheer } from './motion.js';
 import { swipes, futureCard, letters, careers, futureSkills, questsFor, seasons, currentSeason, milestones, milestoneFor, streamFit, streams, traitItems, traitProfile, counsellorNote } from './content.js';
 import { boards, report } from './marks.js';
 import { applyLanguage, currentLanguage, setLanguage, text } from '../language.js';
@@ -29,6 +30,7 @@ export async function startDiscover(ui) {
   function show(html, focus = true) {
     main.innerHTML = html;
     applyLanguage(main);
+    animateOrbis(main);
     if (focus) { window.scrollTo(0, 0); (main.querySelector('h1') || main).focus?.({ preventScroll: true }); }
   }
   const safe = fn => async event => {
@@ -145,9 +147,11 @@ export async function startDiscover(ui) {
       await wait(250, token);
       await say('Psst. Yes, you.', '', 900);
       stage.innerHTML = orbi('happy', 150);
+      animateOrbis(stage);
       stage.classList.add('in');
       await say('I’m Orbi. I read futures.', 'Well… sort of.', 1500);
       stage.innerHTML = orbi('thinking', 150);
+      animateOrbis(stage);
       await say('Not with magic. With you.', 'Your interests. Your strengths. Your marks.', 1700);
       stage.classList.remove('in');
       const marquee = main.querySelector('[data-marquee]');
@@ -155,6 +159,7 @@ export async function startDiscover(ui) {
       await say('Every big career started with one small “what if”.', '', reduced() ? 2500 : 3800);
       marquee.hidden = true;
       stage.innerHTML = orbi('wink', 150);
+      animateOrbis(stage);
       stage.classList.add('in');
       await say('Parents, this one’s for you too.', 'See what your child could become, and how to help.', 1800);
       stage.classList.remove('in');
@@ -348,6 +353,7 @@ export async function startDiscover(ui) {
       <div class="dz-actions"><button class="dz-button" data-go type="button">Open my quests</button>
       <button class="dz-button ghost" data-share type="button">Save as image</button></div>
     </section>`);
+    setTimeout(() => cheer(main.querySelector('.reveal-burst')), 600);
     const go = main.querySelector('[data-go]');
     if (me.role === 'parent') go.textContent = text('Back to my family');
     go.onclick = () => { tab = 'home'; app(); };
@@ -617,6 +623,7 @@ export async function startDiscover(ui) {
           <p class="dz-sub">+${result.xp} XP. Orbi is impressed.</p>
           ${key === 'spark-personality' ? `<div class="dz-card">${traitBars(traitProfile(answers[0]))}</div>` : ''}
           <button class="dz-button" type="button" data-back>Back to quests</button></section>`);
+        setTimeout(() => cheer(main.querySelector('.reveal-burst')), 600);
         main.querySelector('[data-back]').onclick = () => { tab = 'quests'; app(); };
       }).catch(error => status(error.message, true));
     }
@@ -693,6 +700,8 @@ export async function startDiscover(ui) {
       sheet.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="dz-form">${orbi('wink', 90)}<h2>Request sent</h2>
         <p>A counsellor will reach you soon. Keep your Future Card handy.</p><button class="dz-button" type="button" data-close>Done</button></div></div>`;
       applyLanguage(sheet);
+      animateOrbis(sheet);
+      cheer(sheet);
       sheet.querySelector('[data-close]').onclick = () => { sheet.innerHTML = ''; };
     });
   }

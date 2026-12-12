@@ -45,10 +45,7 @@ body.dz a.dz-button.ghost {color: var(--green)}
   animation: twinkle 4s ease-in-out infinite alternate}
 @keyframes twinkle {from {opacity: .5} to {opacity: 1}}
 .intro-stage {display: grid; place-items: center; margin-bottom: .5rem}
-.intro-stage .orbi, .greeting .orbi, .dz-panel > .orbi {animation: float 3s ease-in-out infinite}
 @keyframes float {50% {transform: translateY(-8px)}}
-.orbi-ring {transform-origin: 158px 132px; animation: spin 2.4s linear infinite}
-@keyframes spin {to {transform: rotate(360deg)}}
 .intro-line {min-height: 2.4em}
 .intro-line.pop {animation: pop .6s cubic-bezier(.2, 1.4, .4, 1)}
 @keyframes pop {from {opacity: 0; transform: translateY(14px) scale(.96)} to {opacity: 1; transform: none}}
@@ -266,4 +263,7 @@ body.dz button, body.dz a {-webkit-tap-highlight-color: transparent; touch-actio
 .hero .hero-title .accent {color: #62d8c8}
 .hero-cta {max-width: 280px; background: #fff; color: var(--green); margin-top: .6rem; box-shadow: 0 10px 30px rgba(98, 216, 200, .35)}
 .hero-cta:hover {background: #e4fff8}
-.hero-orbi {margin-top: 1.4rem; filter: drop-shadow(0 18px 30px rgba(98, 216, 200, .45)); animation: float 3s ease-in-out infinite}
+.hero-orbi {margin-top: 1.4rem; filter: drop-shadow(0 18px 30px rgba(98, 216, 200, .45))}
+
+.orbi {overflow: visible; display: block; margin-inline: auto}
+.greeting .orbi {margin: 0; flex: none}
