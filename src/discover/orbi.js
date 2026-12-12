@@ -92,12 +92,3 @@ export function createMusic() {
   };
 }
 
-// The intro "video": six short scenes, about 18 seconds, skippable at any time.
-export const introScenes = [
-  { mood: 'wink', line: 'Psst. Yes, you.', sub: '' },
-  { mood: 'happy', line: 'I’m Orbi. I read futures.', sub: 'Well… sort of.' },
-  { mood: 'thinking', line: 'Not with magic. With you.', sub: 'Your interests. Your strengths. Your marks.' },
-  { mood: 'happy', line: 'Every big career started with one small “what if”.', sub: 'Doctors, designers, AI builders, founders. All of them.' },
-  { mood: 'wink', line: 'Parents, this one’s for you too.', sub: 'See what your child could become, and how to help.' },
-  { mood: 'happy', line: 'Ready to see your future?', sub: '' }
-];

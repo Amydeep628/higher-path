@@ -1,5 +1,5 @@
 // Higher Path Discover: the student and parent app. Intro with Orbi, OTP login, then the tools.
-import { orbi, createMusic, introScenes } from './orbi.js';
+import { orbi, createMusic } from './orbi.js';
 import { swipes, futureCard, letters, careers, futureSkills, questsFor, seasons, currentSeason, milestones, milestoneFor, streamFit, streams, traitItems, traitProfile, counsellorNote } from './content.js';
 import { boards, report } from './marks.js';
 import { applyLanguage, currentLanguage, setLanguage, text } from '../language.js';
@@ -62,65 +62,122 @@ export async function startDiscover(ui) {
     ${school.slug === 'direct' ? '' : `<p class="partner"><span>In association with</span> <span>${escape(school.name)}</span></p>`}`;
 
   // ---------- Intro ----------
+  // A short cinematic story: a teaser question, a reveal, typed lines on a spotlit stage, giant scrolling careers,
+  // a handwritten note, then the hero with one call to action. Every step can be skipped.
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let run = 0;
+  const wait = (ms, token) => new Promise((resolve, reject) => setTimeout(() => token === run ? resolve() : reject(new Error('skipped')), ms));
+  async function type(el, value, token, speed = 42) {
+    const words = text(value);
+    if (reduced()) { el.textContent = words; return; }
+    el.textContent = '';
+    for (const char of words) { el.textContent += char; await wait(speed, token); }
+  }
+  async function erase(el, token) {
+    if (reduced()) { el.textContent = ''; return; }
+    while (el.textContent) { el.textContent = el.textContent.slice(0, -1); await wait(18, token); }
+  }
+  const finishIntro = () => { run += 1; store.set('intro', true); hero(); };
+
   function intro() {
-    show(`<section class="dz-intro" aria-labelledby="intro-title">
-      <div class="stars" aria-hidden="true"></div>
-      <div class="intro-stage">${orbi('sleepy', 180)}</div>
-      <h1 id="intro-title" class="hero-title" tabindex="-1">Your future is calling.</h1>
-      <p class="dz-sub">A 20-second intro from Orbi, the wizard who reads futures.</p>
+    run += 1;
+    show(`<section class="teaser" aria-labelledby="teaser-title">
+      <h1 id="teaser-title" class="teaser-title" tabindex="-1">Can a wizard really read your future?</h1>
       <p class="tiny" data-ios-note hidden>On iPhone, turn off silent mode to hear the music.</p>
-      <div class="dz-actions"><button class="dz-button" data-play type="button">Play with sound</button>
-      <button class="dz-button ghost" data-quiet type="button">Play without sound</button></div>
+      <button class="reveal-button" type="button" data-reveal>Reveal it</button>
+      <label class="music-choice"><input type="checkbox" data-music checked><span>With music</span></label>
       <button class="text-link" data-skip type="button">Skip intro</button>
     </section>`);
-    main.querySelector('[data-play]').onclick = () => { music.start(); renderHeader(); play(); };
-    // An optional produced intro (for example made with an AI video tool) at /orbi-intro.mp4 replaces the animated one.
-    fetch('/orbi-intro.mp4', { method: 'HEAD' }).then(response => {
-      if (!response.ok || !(response.headers.get('content-type') || '').startsWith('video/')) return;
-      const play = main.querySelector('[data-play]');
-      if (!play) return;
-      play.onclick = () => {
-        show(`<section class="dz-intro"><video class="intro-video" src="/orbi-intro.mp4" autoplay playsinline controls></video>
-          <button class="text-link" data-skip type="button">Skip intro</button></section>`);
-        const done = () => { store.set('intro', true); chooseRole(); };
-        main.querySelector('video').onended = done;
-        main.querySelector('[data-skip]').onclick = done;
-      };
-    }).catch(() => {});
-    main.querySelector('[data-quiet]').onclick = () => play();
     if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) main.querySelector('[data-ios-note]').hidden = false;
-    main.querySelector('[data-skip]').onclick = () => { store.set('intro', true); chooseRole(); };
+    main.querySelector('[data-skip]').onclick = finishIntro;
+    main.querySelector('[data-reveal]').onclick = event => {
+      // The tap that reveals is also the tap that lets phones start audio.
+      if (main.querySelector('[data-music]').checked) { music.start(); renderHeader(); }
+      const { clientX: x, clientY: y } = event;
+      const wipe = document.createElement('div');
+      wipe.className = 'wipe';
+      wipe.style.setProperty('--x', `${x || innerWidth / 2}px`);
+      wipe.style.setProperty('--y', `${y || innerHeight / 2}px`);
+      document.body.append(wipe);
+      setTimeout(() => { wipe.remove(); }, 1100);
+      setTimeout(() => (producedVideo ? playVideo() : play()), reduced() ? 0 : 550);
+    };
   }
 
-  function play() {
-    let index = 0;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    show(`<section class="dz-intro playing" aria-live="polite">
-      <div class="stars" aria-hidden="true"></div>
-      <div class="intro-stage" data-orbi></div>
-      <h1 class="intro-line" data-line tabindex="-1"></h1>
-      <p class="dz-sub" data-subline></p>
-      <div class="intro-dots" aria-hidden="true">${introScenes.map(() => '<span></span>').join('')}</div>
-      <button class="text-link" data-skip type="button">Skip intro</button>
+  // An optional produced intro (for example made with an AI video tool) at /orbi-intro.mp4 replaces the animated story.
+  let producedVideo = false;
+  fetch('/orbi-intro.mp4', { method: 'HEAD' }).then(response => {
+    producedVideo = response.ok && (response.headers.get('content-type') || '').startsWith('video/');
+  }).catch(() => {});
+  function playVideo() {
+    show(`<section class="stage"><video class="intro-video" src="/orbi-intro.mp4" autoplay playsinline controls></video>
+      <button class="text-link" data-skip type="button">Skip intro</button></section>`);
+    main.querySelector('video').onended = finishIntro;
+    main.querySelector('[data-skip]').onclick = finishIntro;
+  }
+
+  async function play() {
+    const token = ++run;
+    show(`<section class="stage" aria-live="polite">
+      <div class="spotlight" aria-hidden="true"></div><div class="sparkles" aria-hidden="true"></div>
+      <div class="stage-orbi" data-orbi></div>
+      <h1 class="type-line" tabindex="-1"><span data-line></span><span class="caret" aria-hidden="true"></span></h1>
+      <p class="stage-sub" data-sub></p>
+      <div class="marquee" data-marquee hidden aria-hidden="true"><div class="marquee-track">
+        ${['Doctor', 'AI builder', 'Designer', 'Founder', 'Pilot', 'Creator', 'Scientist', 'Lawyer'].map(w => `<span>${escape(w)}</span>`).join('<b>✦</b>')}
+      </div></div>
+      <figure class="handnote" data-note hidden><figcaption>${escape(counsellorNote.title)}</figcaption>
+        <blockquote>${escape(counsellorNote.body)}</blockquote><p>– ${escape(counsellorNote.signature)}</p><div class="stamp">${orbi('wink', 70)}</div></figure>
+      <button class="text-link stage-skip" data-skip type="button">Skip intro</button>
     </section>`);
-    let timer;
-    const finish = () => { clearTimeout(timer); store.set('intro', true); chooseRole(); };
-    main.querySelector('[data-skip]').onclick = finish;
-    function scene() {
-      if (index >= introScenes.length) return finish();
-      const item = introScenes[index];
-      const stage = main.querySelector('[data-orbi]');
-      if (!stage) return;
-      stage.innerHTML = orbi(item.mood, 190);
-      const line = main.querySelector('[data-line]');
-      line.textContent = text(item.line);
-      main.querySelector('[data-subline]').textContent = item.sub ? text(item.sub) : '';
-      line.classList.remove('pop'); void line.offsetWidth; line.classList.add('pop');
-      main.querySelectorAll('.intro-dots span').forEach((dot, i) => dot.classList.toggle('on', i <= index));
-      index += 1;
-      timer = setTimeout(scene, reduced ? 4000 : 3200);
+    main.querySelector('[data-skip]').onclick = finishIntro;
+    const line = main.querySelector('[data-line]');
+    const sub = main.querySelector('[data-sub]');
+    const stage = main.querySelector('[data-orbi]');
+    const say = async (value, subline = '', hold = 1400, keep = false) => {
+      await type(line, value, token);
+      sub.textContent = subline ? text(subline) : '';
+      sub.classList.toggle('show', !!subline);
+      await wait(hold, token);
+      if (!keep) { sub.classList.remove('show'); await erase(line, token); }
+    };
+    try {
+      await wait(250, token);
+      await say('Psst. Yes, you.', '', 900);
+      stage.innerHTML = orbi('happy', 150);
+      stage.classList.add('in');
+      await say('I’m Orbi. I read futures.', 'Well… sort of.', 1500);
+      stage.innerHTML = orbi('thinking', 150);
+      await say('Not with magic. With you.', 'Your interests. Your strengths. Your marks.', 1700);
+      stage.classList.remove('in');
+      const marquee = main.querySelector('[data-marquee]');
+      marquee.hidden = false;
+      await say('Every big career started with one small “what if”.', '', reduced() ? 2500 : 3800);
+      marquee.hidden = true;
+      stage.innerHTML = orbi('wink', 150);
+      stage.classList.add('in');
+      await say('Parents, this one’s for you too.', 'See what your child could become, and how to help.', 1800);
+      stage.classList.remove('in');
+      main.querySelector('.type-line').hidden = true;
+      main.querySelector('[data-note]').hidden = false;
+      await wait(reduced() ? 4000 : 5200, token);
+      finishIntro();
+    } catch {
+      // Skipped: finishIntro already moved on.
     }
-    scene();
+  }
+
+  function hero() {
+    show(`<section class="stage hero" aria-labelledby="hero-title">
+      <div class="spotlight" aria-hidden="true"></div><div class="sparkles" aria-hidden="true"></div>
+      <h1 id="hero-title" class="hero-title" tabindex="-1"><span>Your future,</span> <span class="accent">decoded.</span></h1>
+      <p class="stage-sub show">Free for Classes 8 to 12 and their parents. Built with career counsellors.</p>
+      <button class="dz-button hero-cta" type="button" data-start>Start my reading</button>
+      <div class="hero-orbi">${orbi('happy', 170)}</div>
+      <button class="text-link stage-skip" type="button" data-replay>Watch the intro again</button>
+    </section>`);
+    main.querySelector('[data-start]').onclick = chooseRole;
+    main.querySelector('[data-replay]').onclick = intro;
   }
 
   // ---------- Login ----------
@@ -684,6 +741,6 @@ export async function startDiscover(ui) {
   renderHeader();
   if (me.role) {
     if (me.role === 'student' && !me.student.card) reading(); else app();
-  } else if (store.get('intro')) chooseRole();
+  } else if (store.get('intro')) hero();
   else intro();
 }
