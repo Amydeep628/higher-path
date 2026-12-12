@@ -1,7 +1,7 @@
 const hindi = new Map([
   ['Student page', 'विद्यार्थी पेज'],
   ['School dashboard', 'स्कूल डैशबोर्ड'],
-  ['Study abroad guidance for Classes 9–12', 'कक्षा 9–12 के लिए विदेश में पढ़ाई का मार्गदर्शन'],
+  ['Study abroad guidance for Classes 8–12', 'कक्षा 8–12 के लिए विदेश में पढ़ाई का मार्गदर्शन'],
   ['Skip to content', 'मुख्य सामग्री पर जाएँ'],
   ['In association with', 'के सहयोग से'],
   ['What would you like help with?', 'आप किस चीज़ में मदद चाहते हैं?'],
@@ -327,6 +327,11 @@ const hindi = new Map([
   ['What to compare', 'किन चीज़ों की तुलना करें']
 ]);
 
+// Feature modules add their own phrases.
+export function addTranslations(entries) {
+  for (const [english, translated] of entries) hindi.set(english, translated);
+}
+
 const originalText = new WeakMap();
 const originalAttributes = new WeakMap();
 let locale = 'en';
@@ -345,6 +350,11 @@ export function text(value) {
   if (question) return `सवाल ${question[1]} / ${question[2]}`;
   const code = /^Enter the six-digit code for (.+)\.$/.exec(value);
   if (code) return `${code[1]} के लिए 6 अंकों का कोड भरें।`;
+  if (/^₹[\d.,]+(?:–[\d.,]+)? (?:lakh|crore)(?: – ₹[\d.,]+ (?:lakh|crore))?$/.test(value)) return value.replace(/lakh/g, 'लाख').replace(/crore/g, 'करोड़');
+  const years = /^(\d+) (years?)$/.exec(value);
+  if (years) return `${years[1]} साल`;
+  const rate = /^Uses ₹([\d.]+) per ([A-Z]{3}) \((.+)\)\. Real fees depend on the university and course\.$/.exec(value);
+  if (rate) return `₹${rate[1]} प्रति ${rate[2]} की दर (${rate[3]}) पर आधारित। असली फ़ीस विश्वविद्यालय और कोर्स पर निर्भर करती है।`;
   const tool = /^(Explore|Costs|Profile|Interests): (.+)$/.exec(value);
   if (tool) return `${text(tool[1])} – ${text(tool[2])}`;
   return value;

@@ -10,17 +10,20 @@
     "phone": "node scripts/check-node.cjs && vite --host",
     "reset": "node -e \"require('fs').rmSync('.local-data',{recursive:true,force:true});console.log('Local preview data cleared.')\"",
     "build": "vite build",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "render:orbi": "node scripts/orbi-3d/render.cjs"
   },
   "dependencies": {
     "firebase": "^13.5.0",
     "jose": "^6.1.0",
+    "motion": "^15.0.2",
     "postgres": "^3.4.7",
     "qrcode": "^1.5.4",
     "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "three": "^0.187.0",
     "vite": "^6.4.6"
   },
   "engines": {

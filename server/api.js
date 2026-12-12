@@ -5,6 +5,8 @@ import { otpMode, firebaseClientConfig, sendMsg91, verifyMsg91, createDemoCode, 
 import { createPlanner } from './planner.js';
 import { validSubscription } from './reminders.js';
 import { starterKit } from './guide.js';
+import { resourcePage, resourceKeys } from './resources.js';
+import { createDiscover } from './discover.js';
 
 const mobilePattern = /^[6-9]\d{9}$/;
 const slugPattern = /^[a-z0-9-]{2,40}$/;
@@ -19,7 +21,27 @@ export class HttpError extends Error {
 }
 const fail = (status, message) => { throw new HttpError(status, message); };
 
-export function intentFor(profile) {
+const signalTools = ['career', 'cost', 'eligibility', 'explorer', 'quiz', 'field', 'grades', 'loan', 'counsellor', 'resource'];
+
+// Tool results arrive from the browser, so keep them small and plain: short strings, numbers, or short string lists.
+export function cleanSignals(input) {
+  if (input == null) return [];
+  if (!Array.isArray(input) || input.length > 20) fail(400, 'Check the tool results and try again.');
+  return input.map(signal => {
+    if (!signal || !signalTools.includes(signal.tool) || !signal.summary || typeof signal.summary !== 'object' || Array.isArray(signal.summary)) {
+      fail(400, 'Check the tool results and try again.');
+    }
+    const entries = Object.entries(signal.summary).slice(0, 12).filter(([key]) => /^[a-zA-Z]{1,30}$/.test(key)).map(([key, value]) => {
+      if (typeof value === 'string') return [key, value.slice(0, 300)];
+      if (typeof value === 'number' && Number.isFinite(value)) return [key, value];
+      if (Array.isArray(value)) return [key, value.filter(item => typeof item === 'string').slice(0, 12).map(item => item.slice(0, 60))];
+      return null;
+    }).filter(Boolean);
+    return { tool: signal.tool, summary: Object.fromEntries(entries) };
+  });
+}
+
+export function intentFor(profile, signals = []) {
   let score = profile.grade >= 11 ? 2 : 0;
   if (profile.timeline === 'This year') score += 3;
   if (profile.timeline === 'Next year') score += 2;
@@ -28,6 +50,12 @@ export function intentFor(profile) {
   if (profile.passport === 'Ready') score += 2;
   if (profile.passport === 'In progress') score += 1;
   if (profile.destinations.length && !profile.destinations.includes('Other')) score += 1;
+  // Engagement with the free tools: using several, a strong eligibility or loan result, or asking for a counsellor.
+  const used = new Set(signals.map(signal => signal.tool).filter(tool => !['counsellor', 'resource'].includes(tool)));
+  if (used.size >= 2) score += 1;
+  if (signals.some(signal => signal.tool === 'counsellor')) score += 2;
+  if (signals.some(signal => signal.tool === 'eligibility' && signal.summary?.band === 'strong')) score += 1;
+  if (signals.some(signal => signal.tool === 'loan' && ['strong', 'none'].includes(signal.summary?.verdict))) score += 1;
   return { score, intent: score >= 8 ? 'High' : score >= 4 ? 'Medium' : 'Low' };
 }
 
@@ -55,6 +83,12 @@ function normalizeLead(body) {
   return profile;
 }
 
+// One line per tool, newest first.
+const latestSignals = signals => {
+  const seen = new Set();
+  return (typeof signals === 'string' ? JSON.parse(signals) : signals || []).filter(signal => !seen.has(signal.tool) && seen.add(signal.tool));
+};
+
 const csvCell = value => {
   const text = value == null ? '' : value instanceof Date ? value.toISOString() : String(value);
   const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
@@ -80,11 +114,26 @@ export function createApi({ db, env, content = {}, fetchImpl = fetch, firebaseKe
     return one('select slug, name, logo_url from schools where slug = $1 and active', [slug]);
   }
 
+  const leadAtSchool = async (id, slug) => !!slug && !!await one('select 1 from leads where id = $1 and school_slug = $2', [id, slug]);
+  async function storeSignals(leadId, signals) {
+    for (const signal of signals) {
+      await db.query('insert into lead_signals (lead_id, tool, summary) values ($1, $2, $3::jsonb)', [leadId, signal.tool, JSON.stringify(signal.summary)]);
+    }
+  }
+  async function rescore(leadId) {
+    const lead = await one('select profile, grade, destinations from leads where id = $1', [leadId]);
+    if (!lead) return;
+    const signals = await db.query('select tool, summary from lead_signals where lead_id = $1', [leadId]);
+    const { score, intent } = intentFor({ ...lead.profile, grade: lead.grade, destinations: lead.destinations }, signals);
+    await db.query('update leads set score = $2, intent = $3, updated_at = now() where id = $1', [leadId, score, intent]);
+  }
+
   async function rateLimited(scope, limit, minutes) {
     const row = await one(`select count(*)::int as count from rate_events where scope = $1 and created_at > now() - make_interval(mins => $2)`, [scope, minutes]);
     return row.count >= limit;
   }
   const recordEvent = scope => db.query('insert into rate_events (scope) values ($1)', [scope]);
+  const discover = createDiscover({ db, fail, rateLimited, recordEvent });
 
   function availableSlots(taken) {
     const takenTimes = new Set(taken.map(value => new Date(value).getTime()));
@@ -143,6 +192,24 @@ export function createApi({ db, env, content = {}, fetchImpl = fetch, firebaseKe
       return { raw: starterKit(row?.name), type: 'text/html; charset=utf-8' };
     }
 
+    const resourceMatch = /^\/resources\/([a-z]+)\.html$/.exec(path);
+    if (resourceMatch && method === 'GET') {
+      if (!resourceKeys.includes(resourceMatch[1])) fail(404, 'We couldn’t find that guide.');
+      if (!session.l) {
+        return { status: 403, raw: resourcePage('locked'), type: 'text/html; charset=utf-8' };
+      }
+      const row = await one('select l.name, l.grade, l.destinations, l.profile, s.name as school from leads l join schools s on s.slug = l.school_slug where l.id = $1', [session.l]);
+      const signals = resourceMatch[1] === 'report' ? await db.query('select tool, summary, created_at from lead_signals where lead_id = $1 order by created_at desc limit 60', [session.l]) : [];
+      await db.query('insert into lead_signals (lead_id, tool, summary) values ($1, $2, $3::jsonb)', [session.l, 'resource', JSON.stringify({ note: `Opened ${resourceMatch[1]}`, resource: resourceMatch[1] })]);
+      return { raw: resourcePage(resourceMatch[1], { lead: row, signals }), type: 'text/html; charset=utf-8' };
+    }
+
+    if (path.startsWith('/api/discover/') || path.startsWith('/api/staff/') || path === '/api/admin/discover' || path === '/api/admin/discover.csv' || path === '/api/admin/request-status') {
+      const result = await discover(request, session, path, url, jsonBody, clientIp);
+      if (result) return result;
+      fail(404, 'We couldn’t find that page.');
+    }
+
     if (path.startsWith('/api/planner')) {
       if (!session.l) fail(403, 'Submit your student profile to open the study planner.');
       return planner(request, path, session.l, jsonBody);
@@ -157,11 +224,12 @@ export function createApi({ db, env, content = {}, fetchImpl = fetch, firebaseKe
           if (!school) fail(404, 'This school link could not be found.');
         } else if (session.s) school = await schoolBySlug(session.s);
         else if (session.l) school = await one('select s.slug, s.name, s.logo_url from leads l join schools s on s.slug = l.school_slug where l.id = $1', [session.l]);
-        else if (env.DEFAULT_SCHOOL) school = await schoolBySlug(env.DEFAULT_SCHOOL);
+        else school = await schoolBySlug(env.DEFAULT_SCHOOL || 'direct');
         return json({
           school: school && { slug: school.slug, name: school.name, logo: school.logo_url },
           otp: mode, demo: mode === 'demo', firebase: mode === 'firebase' ? firebaseClientConfig(env) : null,
           loggedIn: !!session.s && session.s === school?.slug, admin: !!session.a,
+          lead: !!session.l && (!requested || await leadAtSchool(session.l, school?.slug)),
           pushKey: env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? env.VAPID_PUBLIC_KEY : '',
           booking: env.BOOKING_URL || '', community: env.WHATSAPP_COMMUNITY_URL || '',
           analytics: env.POSTHOG_KEY ? { key: env.POSTHOG_KEY, host: env.POSTHOG_HOST || 'https://us.i.posthog.com' } : null
@@ -192,20 +260,23 @@ export function createApi({ db, env, content = {}, fetchImpl = fetch, firebaseKe
         if (!session.a) fail(401, 'Sign in as an administrator.');
         const csv = path.endsWith('.csv');
         const rows = await db.query(`select l.id, l.created_at, l.intent, l.score, l.status, l.school_slug, s.name as school,
-            l.name, l.mobile, l.email, l.grade, l.city, l.destinations, l.profile, h.kind as handoff, h.slot
+            l.name, l.mobile, l.email, l.grade, l.city, l.destinations, l.profile, h.kind as handoff, h.slot,
+            (select coalesce(json_agg(json_build_object('tool', g.tool, 'note', g.summary->>'note') order by g.created_at desc), '[]'::json)
+              from lead_signals g where g.lead_id = l.id and g.tool <> 'resource') as signals
           from leads l join schools s on s.slug = l.school_slug left join handoffs h on h.lead_id = l.id
           where ($1::text = '' or l.school_slug = $1) and ($2::text = '' or l.intent = $2)
           order by case l.intent when 'High' then 0 when 'Medium' then 1 else 2 end, l.created_at desc
           limit ${csv ? 10000 : 300}`, [url.searchParams.get('school') || '', url.searchParams.get('intent') || '']);
         if (csv) {
           const header = ['Created', 'Intent', 'Score', 'Status', 'School', 'Name', 'Mobile', 'Email', 'Class', 'City', 'Destinations',
-            'Course', 'Timeline', 'Budget', 'Funding', 'Passport', 'Guidance goal', 'Handoff', 'Slot'];
+            'Course', 'Timeline', 'Budget', 'Funding', 'Passport', 'Guidance goal', 'Handoff', 'Slot', 'Tool results'];
           return { raw: toCsv(header, rows.map(row => [row.created_at, row.intent, row.score, row.status, row.school, row.name, row.mobile,
             row.email, row.grade, row.city, row.destinations.join('; '), row.profile.course, row.profile.timeline, row.profile.budget,
-            row.profile.funding, row.profile.passport, row.profile.guidanceGoal, row.handoff, row.slot])),
+            row.profile.funding, row.profile.passport, row.profile.guidanceGoal, row.handoff, row.slot,
+            latestSignals(row.signals).map(signal => `${signal.tool}: ${signal.note}`).join(' | ')])),
           type: 'text/csv; charset=utf-8', headers: { 'Content-Disposition': 'attachment; filename="higher-path-leads.csv"' } };
         }
-        return json({ leads: rows.map(row => ({ ...row, profile: undefined, course: row.profile.course, timeline: row.profile.timeline,
+        return json({ leads: rows.map(row => ({ ...row, signals: latestSignals(row.signals), profile: undefined, course: row.profile.course, timeline: row.profile.timeline,
           budget: row.profile.budget, created_at: new Date(row.created_at).toISOString(), slot: row.slot && new Date(row.slot).toISOString() })) });
       }
       if (path === '/api/admin/schools') {
@@ -271,7 +342,8 @@ export function createApi({ db, env, content = {}, fetchImpl = fetch, firebaseKe
         if (!school) fail(404, 'This school link could not be found.');
         if (!session.v || session.v.e < Date.now()) fail(403, 'Verify your mobile number again to submit.');
         const profile = normalizeLead(body);
-        const { score, intent } = intentFor(profile);
+        const signals = cleanSignals(body.signals);
+        const { score, intent } = intentFor(profile, signals);
         const mobile = session.v.m;
         const row = await one(`insert into leads (school_slug, mobile, name, grade, city, email, intent, score, destinations, profile, consent, source)
           values ($1, $2, $3, $4, $5, nullif($6, ''), $7, $8, array(select jsonb_array_elements_text($9::jsonb)), $10::jsonb, $11, $12)
@@ -280,11 +352,29 @@ export function createApi({ db, env, content = {}, fetchImpl = fetch, firebaseKe
             profile = excluded.profile, consent = excluded.consent, consented_at = now(), updated_at = now()
           returning id`, [school.slug, mobile, profile.name, profile.grade, profile.city, profile.email, intent, score,
           JSON.stringify(profile.destinations), JSON.stringify(profile), consentVersion, body.referral === true ? 'friend' : 'school']);
+        await storeSignals(row.id, signals);
+        if (signals.length) await rescore(row.id);
         const message = `Hi, I’m ${profile.name} (Class ${profile.grade}, ${school.name}). I just completed my Higher Path profile and would like to talk to a counsellor.`;
         return {
-          body: { intent, whatsapp: whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}` : null },
+          body: { intent: (await one('select intent from leads where id = $1', [row.id])).intent, whatsapp: whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}` : null },
           session: { ...session, l: row.id, lm: mobile }
         };
+      }
+
+      if (path === '/api/signals') {
+        if (!session.l) fail(403, 'Complete your profile first.');
+        if (await rateLimited(`signals:${session.l}`, 60, 60)) fail(429, 'Please wait a little before saving more results.');
+        const signals = cleanSignals(body.signals);
+        if (!signals.length) fail(400, 'Check the tool results and try again.');
+        await recordEvent(`signals:${session.l}`);
+        await storeSignals(session.l, signals);
+        let callback;
+        if (body.callback === true) {
+          const inserted = await db.query(`insert into handoffs (lead_id, kind) values ($1, 'callback') on conflict (lead_id) do nothing returning lead_id`, [session.l]);
+          callback = inserted.length ? 'requested' : 'existing';
+        }
+        await rescore(session.l);
+        return json({ saved: signals.length, callback });
       }
 
       if (path === '/api/handoff') {

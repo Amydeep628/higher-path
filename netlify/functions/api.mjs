@@ -9,4 +9,4 @@ export default async request => {
   return handler(request);
 };
 
-export const config = { path: ['/api/*', '/guide.html'] };
+export const config = { path: ['/api/*', '/guide.html', '/resources/*'] };
