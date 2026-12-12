@@ -5,7 +5,10 @@
   "description": "School-distributed study abroad lead capture PWA",
   "type": "module",
   "scripts": {
+    "start": "vite --open /s/greenwood",
     "dev": "vite",
+    "phone": "vite --host",
+    "reset": "node -e \"require('fs').rmSync('.local-data',{recursive:true,force:true});console.log('Local preview data cleared.')\"",
     "build": "vite build",
     "test": "node --test test/*.test.js"
   },

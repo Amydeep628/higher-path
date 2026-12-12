@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 
 // In development, /api requests run the same handler as the Netlify function.
-// Without DATABASE_URL, an in-memory Postgres (PGlite) is created and seeded with a demo school.
+// Without DATABASE_URL, a local Postgres (PGlite) stored in .local-data/ is created and seeded with a demo school.
 function localApi() {
   return {
     name: 'higher-path-local-api',
@@ -17,12 +17,20 @@ function localApi() {
       } else {
         const { PGlite } = await import('@electric-sql/pglite');
         const { hashAccessCode } = await server.ssrLoadModule('/server/session.js');
-        const pg = new PGlite();
+        // Data is kept in .local-data/ so it survives restarts. Delete that folder (npm run reset) to start fresh.
+        const pg = new PGlite(env.LOCAL_DATA_DIR || './.local-data');
         await pg.exec(await readFile('supabase/schema.sql', 'utf8'));
-        await pg.query('insert into schools (slug, name, access_hash) values ($1, $2, $3)', ['greenwood', 'Greenwood International School', await hashAccessCode('greenwood-demo')]);
+        await pg.query(`insert into schools (slug, name, access_hash) values ($1, $2, $3) on conflict (slug) do nothing`,
+          ['greenwood', 'Greenwood International School', await hashAccessCode('greenwood-demo')]);
         db = { query: async (text, params) => (await pg.query(text, params)).rows };
         env.ADMIN_PASSWORD ||= 'local-admin-password';
-        console.log('Local demo: student page /s/greenwood, dashboard access code greenwood-demo, admin password local-admin-password');
+        server.httpServer?.once('listening', () => setTimeout(() => {
+          const port = server.config.server.port;
+          console.log(`\n  Higher Path local preview (mock OTP, local data in .local-data/)\n` +
+            `  Student page:      http://localhost:${port}/s/greenwood\n` +
+            `  School dashboard:  http://localhost:${port}/dashboard   school code greenwood, access code greenwood-demo\n` +
+            `  Admin:             http://localhost:${port}/admin       password ${env.ADMIN_PASSWORD}\n`);
+        }, 100));
       }
       const handle = createApi({ db, env, content });
       server.middlewares.use(async (req, res, next) => {

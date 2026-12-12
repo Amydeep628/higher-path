@@ -6,22 +6,32 @@ A school-distributed, mobile-first web app (PWA) that captures study-abroad lead
 
 Going live? Follow **[docs/SETUP.md](docs/SETUP.md)**. It lists every account and key you need.
 
-## Run locally
+## Local preview (no accounts needed)
 
-Requires Node.js 22.12 or later.
+Run the whole app on your own computer with mock OTP and local data. You don't need Supabase, Netlify, or any SMS service.
 
-```sh
-npm install
-npm run dev
-```
+1. Install **Node.js 22 or later** (the "LTS" download from [nodejs.org](https://nodejs.org)).
+2. Get the code: `git clone https://github.com/Amydeep628/higher-path.git`, or on GitHub click **Code → Download ZIP** and unzip it.
+3. Open a terminal in the `higher-path` folder and run:
 
-With no `.env`, the dev server starts an in-memory database and a demo school, and shows OTP codes on screen instead of sending SMS:
+   ```sh
+   npm install
+   npm start
+   ```
 
-- Student page: <http://localhost:4173/s/greenwood>
-- School dashboard: <http://localhost:4173/dashboard> (school code `greenwood`, access code `greenwood-demo`)
-- Internal admin: <http://localhost:4173/admin> (password `local-admin-password`)
+   The student page opens in your browser. Press `Ctrl+C` in the terminal to stop.
 
-Run the API tests with `npm test`.
+| Page | Address | Sign-in |
+|---|---|---|
+| Student sign-up | <http://localhost:4173/s/greenwood> | The OTP code is shown on screen |
+| School dashboard | <http://localhost:4173/dashboard> | School code `greenwood`, access code `greenwood-demo` |
+| Admin (lead queue, add schools) | <http://localhost:4173/admin> | Password `local-admin-password` |
+
+Students, leads, and schools you add are saved in a `.local-data` folder and are still there the next time you run `npm start`.
+
+- **Try it on your phone:** run `npm run phone` instead, with your phone on the same Wi-Fi. Open the "Network" address it prints, followed by `/s/greenwood`. QR codes from the dashboard then point to that address too.
+- **Start fresh:** stop the app, run `npm run reset`, and start it again.
+- **Run the tests:** `npm test`.
 
 ## What's in the app
 
