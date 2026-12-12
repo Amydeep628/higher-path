@@ -1,0 +1,21 @@
+{
+  "name": "study-abroad-mvp",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "qrcode": "^1.5.4",
+    "web-push": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

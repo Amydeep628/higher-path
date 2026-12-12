@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 165" width="320" height="165" fill="none">
+  <ellipse cx="160" cy="82" rx="122" ry="47" transform="rotate(-12 160 82)" stroke="#c8fff3" stroke-opacity=".56" stroke-dasharray="4 6"/>
+  <g id="compass-mark">
+    <circle cx="160" cy="82" r="62" fill="#c1f3e7"/>
+    <circle cx="160" cy="82" r="53" stroke="#589b91"/>
+    <path d="M160 36v7m0 78v7M114 82h7m78 0h7" stroke="#276d65" stroke-width="2" stroke-linecap="round"/>
+    <path d="m186 54-14 40-38 16 14-40 38-16Z" fill="#0d5c56"/>
+    <path d="m172 94-12-12-26 28 38-16Z" fill="#2a9b8f"/>
+    <circle cx="160" cy="82" r="4" fill="#defdf4"/>
+  </g>
+  <circle cx="72" cy="117" r="5" fill="#d1fff3"/>
+  <path d="M258 38v20m-10-10h20" stroke="#e4fff8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M61 37v10m-5-5h10" stroke="#e4fff8" stroke-width="2" stroke-linecap="round"/>
+</svg>

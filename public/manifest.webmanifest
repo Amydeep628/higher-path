@@ -1,0 +1,10 @@
+{
+  "name": "Higher Path by ReckonIT Edu",
+  "short_name": "Higher Path",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f1f8f7",
+  "theme_color": "#f1f8f7",
+  "icons": [{"src": "/reckonitedu-logo.jpeg", "sizes": "640x640", "type": "image/jpeg", "purpose": "any"}]
+}
