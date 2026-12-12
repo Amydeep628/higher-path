@@ -279,3 +279,10 @@ export const classActivities = [
   { key: 'myth-or-fact', title: 'Career myth or fact', minutes: 25, steps: ['Read a statement such as “Only Science students can become designers.”', 'Students stand on the left for myth, right for fact.', 'Reveal the answer from the career card and discuss for one minute.', 'Repeat with five statements.'] },
   { key: 'stream-debate', title: 'Stream fair debate (Class 10)', minutes: 40, steps: ['Assign four groups, one per stream.', 'Each group has 10 minutes to prepare a 2-minute pitch for its stream.', 'Pitches, then open questions.', 'Students note one new fact in the app.'] }
 ];
+
+// A short personal note shown on the sign-in screen. Edit it to sound like you.
+export const counsellorNote = {
+  title: 'A note from your counsellor',
+  body: 'I remember how confusing it felt to pick a stream at 15, with everyone giving different advice. Higher Path is the guide I wish I’d had: start with what you enjoy, learn what careers really involve, and make your big choices with someone in your corner.',
+  signature: 'Higher Path career counselling team'
+};

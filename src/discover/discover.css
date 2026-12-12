@@ -218,3 +218,8 @@ body.dz button, body.dz a {-webkit-tap-highlight-color: transparent; touch-actio
   .dz-header nav a {font-size: .8rem}
   .dz-header .wordmark img {width: 36px; height: 36px}
 }
+
+/* Bold, punchy hero type and a personal note, in the spirit of modern Gen Z app sites. */
+.hero-title {font-size: clamp(2.2rem, 9vw, 3.4rem) !important; line-height: 1.02 !important; letter-spacing: -.035em !important}
+.counsellor-note {margin: 1.2rem 0 0; padding: 1rem 1.1rem; border-radius: 18px; background: var(--moss); border-left: 4px solid var(--green)}
+.counsellor-note blockquote {margin: .3rem 0; font-size: .98rem; line-height: 1.55}

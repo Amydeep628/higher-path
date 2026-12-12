@@ -1,6 +1,6 @@
 // Higher Path Discover: the student and parent app. Intro with Orbi, OTP login, then the tools.
 import { orbi, createMusic, introScenes } from './orbi.js';
-import { swipes, futureCard, letters, careers, futureSkills, questsFor, seasons, currentSeason, milestones, milestoneFor, streamFit, streams, traitItems, traitProfile } from './content.js';
+import { swipes, futureCard, letters, careers, futureSkills, questsFor, seasons, currentSeason, milestones, milestoneFor, streamFit, streams, traitItems, traitProfile, counsellorNote } from './content.js';
 import { boards, report } from './marks.js';
 import { applyLanguage, currentLanguage, setLanguage, text } from '../language.js';
 import './hindi.js';
@@ -66,7 +66,7 @@ export async function startDiscover(ui) {
     show(`<section class="dz-intro" aria-labelledby="intro-title">
       <div class="stars" aria-hidden="true"></div>
       <div class="intro-stage">${orbi('sleepy', 180)}</div>
-      <h1 id="intro-title" tabindex="-1">Your future is calling.</h1>
+      <h1 id="intro-title" class="hero-title" tabindex="-1">Your future is calling.</h1>
       <p class="dz-sub">A 20-second intro from Orbi, the wizard who reads futures.</p>
       <p class="tiny" data-ios-note hidden>On iPhone, turn off silent mode to hear the music.</p>
       <div class="dz-actions"><button class="dz-button" data-play type="button">Play with sound</button>
@@ -134,6 +134,8 @@ export async function startDiscover(ui) {
         <button class="role-card" data-role="parent" type="button"><strong>I’m a parent</strong><span>See your child’s strengths, marks and options.</span></button>
       </div>
       <button class="text-link" data-replay type="button">Watch the intro again</button>
+      <figure class="counsellor-note"><figcaption class="dz-kicker">${escape(counsellorNote.title)}</figcaption>
+        <blockquote>${escape(counsellorNote.body)}</blockquote><p class="tiny">${escape(counsellorNote.signature)}</p></figure>
       ${siteLinks()}
     </section>`);
     for (const button of main.querySelectorAll('[data-role]')) button.onclick = () => { role = button.dataset.role; mobileStep(); };
