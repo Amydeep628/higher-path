@@ -40,7 +40,8 @@ function localApi() {
         const response = await handle(new Request(url, { method: req.method, headers: req.headers, body, duplex: 'half' }));
         res.statusCode = response.status;
         response.headers.forEach((value, key) => { if (key !== 'set-cookie') res.setHeader(key, value); });
-        const cookies = response.headers.getSetCookie();
+        // getSetCookie is missing on Node 18; the API sets at most one cookie per response.
+        const cookies = response.headers.getSetCookie?.() ?? [response.headers.get('set-cookie')].filter(Boolean);
         if (cookies.length) res.setHeader('Set-Cookie', cookies);
         res.end(Buffer.from(await response.arrayBuffer()));
       });

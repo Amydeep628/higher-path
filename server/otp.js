@@ -1,5 +1,8 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { randomInt } from 'node:crypto';
+import { randomInt, webcrypto } from 'node:crypto';
+
+// Node 18 has no global Web Crypto, which jose needs.
+globalThis.crypto ??= webcrypto;
 import { codeHash, equal } from './session.js';
 
 // Three ways to verify a student's mobile number:

@@ -10,8 +10,8 @@ Going live? Follow **[docs/SETUP.md](docs/SETUP.md)**. It lists every account an
 
 Run the whole app on your own computer with mock OTP and local data. You don't need Supabase, Netlify, or any SMS service.
 
-1. Install **Node.js 22 or later** (the "LTS" download from [nodejs.org](https://nodejs.org)).
-2. Get the code: `git clone https://github.com/Amydeep628/higher-path.git`, or on GitHub click **Code → Download ZIP** and unzip it.
+1. Install **Node.js 18.17 or later** (the "LTS" download from [nodejs.org](https://nodejs.org) is best). Check with `node -v`.
+2. Get the code: `git clone https://github.com/Amydeep628/higher-path.git`, or on GitHub click **Code → Download ZIP** and unzip it. Until this version is merged, use the `claude/project-thread-ga8goj` branch: `git checkout claude/project-thread-ga8goj` (and run `npm install` again after switching).
 3. Open a terminal in the `higher-path` folder and run:
 
    ```sh
