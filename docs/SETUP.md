@@ -6,7 +6,7 @@ Everything below has a free tier. The only running cost is SMS for OTP, plus a d
 |---|---|---|
 | Netlify | Hosts the app and runs the API functions | Free tier |
 | Supabase | Postgres database for schools and leads | Free tier (500 MB). Free projects pause after 7 days with no traffic; open the dashboard to resume |
-| MSG91 **or** Firebase | Sends the OTP SMS | Paid per SMS (see step 3) |
+| MSG91 **or** Firebase | Sends the OTP SMS (later; the app uses mock OTP for now) | Paid per SMS (see step 3) |
 | Cal.com or Calendly | Counsellor booking page (optional) | Free tier |
 | PostHog | Funnel and drop-off analytics (optional) | Free tier |
 
@@ -29,14 +29,14 @@ You don't need the Supabase API keys. Row level security blocks the public API; 
 | `SESSION_SECRET` | A random string of 32+ characters (`openssl rand -base64 48`) |
 | `ADMIN_PASSWORD` | Password for `/admin`, 12+ characters |
 | `PUBLIC_URL` | Your site address, such as `https://higherpath.netlify.app` (used in school links and QR codes) |
-| `OTP_PROVIDER` | `msg91` or `firebase` (see step 3) |
+| `OTP_PROVIDER` | Leave unset or `demo` for mock OTP. Later `msg91` or `firebase` (see step 3) |
 | `COUNSELLOR_WHATSAPP` | Counsellor's WhatsApp number with country code, such as `919876543210` |
 
 3. Deploy. Then open `https://<your-site>/admin`, sign in, and add your first school. Its student link is `/s/<school-code>`; its QR code and dashboard are under `/dashboard`.
 
-## 3. SMS OTP (pick one)
+## 3. SMS OTP (later)
 
-Until one is set up, the live site refuses to send codes. For a preview without SMS, set `OTP_PROVIDER=demo` (the code is shown on screen; never use this with real students).
+**For now the app uses mock OTP:** no SMS is sent, and the six-digit code is shown on the verification screen, so mobile numbers are not actually verified. This is the default when `OTP_PROVIDER` is unset or `demo`. When you're ready for real verification, pick one option below and set `OTP_PROVIDER`; no code changes are needed.
 
 ### Option A: MSG91 (cheapest per SMS)
 

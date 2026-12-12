@@ -8,7 +8,7 @@ function localApi() {
   return {
     name: 'higher-path-local-api',
     async configureServer(server) {
-      const env = { DEMO_MODE: 'true', SESSION_SECRET: 'local-development-secret-change-me-0000', ...loadEnv('development', process.cwd(), '') };
+      const env = { SESSION_SECRET: 'local-development-secret-change-me-0000', ...loadEnv('development', process.cwd(), '') };
       const { createApi } = await server.ssrLoadModule('/server/api.js');
       const { default: content } = await server.ssrLoadModule('/server/content.js');
       let db;

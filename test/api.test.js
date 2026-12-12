@@ -118,8 +118,15 @@ test('OTP requests are rate limited per number', async () => {
   assert.equal((await call('/api/otp', { school: 'greenwood', mobile: '12345' })).status, 400);
 });
 
-test('production without an SMS provider refuses to send codes', async () => {
-  const call = client(createApi({ db, env: { SESSION_SECRET: 'x'.repeat(40) } }));
+test('mock OTP is the default when no SMS provider is set', async () => {
+  const mock = client(createApi({ db, env: { SESSION_SECRET: 'x'.repeat(40) } }));
+  assert.equal((await mock('/api/school?school=greenwood')).body.otp, 'demo');
+  const sent = await mock('/api/otp', { school: 'greenwood', mobile: '9876500101' });
+  assert.match(sent.body.demoCode, /^\d{6}$/);
+});
+
+test('a chosen SMS provider without its keys refuses to send codes', async () => {
+  const call = client(createApi({ db, env: { SESSION_SECRET: 'x'.repeat(40), OTP_PROVIDER: 'msg91' } }));
   assert.equal((await call('/api/school?school=greenwood')).body.otp, 'unconfigured');
   assert.equal((await call('/api/otp', { school: 'greenwood', mobile: '9876500100' })).status, 503);
 });

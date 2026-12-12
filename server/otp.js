@@ -5,13 +5,12 @@ import { codeHash, equal } from './session.js';
 // Three ways to verify a student's mobile number:
 // - "msg91": the server sends and checks the code through MSG91 (cheapest per SMS in India, needs DLT registration).
 // - "firebase": the browser sends the code through Firebase Phone Auth and the server checks the signed result.
-// - "demo": no SMS. The code is shown on screen. Only for local development and previews.
+// - "demo" (default): mock OTP. No SMS is sent and the code is shown on screen.
 export function otpMode(env) {
-  const mode = (env.OTP_PROVIDER || '').toLowerCase();
-  if (mode === 'msg91' && env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID) return 'msg91';
-  if (mode === 'firebase' && env.FIREBASE_PROJECT_ID && env.FIREBASE_API_KEY) return 'firebase';
-  if (mode === 'demo' || (!mode && env.DEMO_MODE === 'true')) return 'demo';
-  return 'unconfigured';
+  const mode = (env.OTP_PROVIDER || 'demo').toLowerCase();
+  if (mode === 'msg91') return env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID ? 'msg91' : 'unconfigured';
+  if (mode === 'firebase') return env.FIREBASE_PROJECT_ID && env.FIREBASE_API_KEY ? 'firebase' : 'unconfigured';
+  return 'demo';
 }
 
 export function firebaseClientConfig(env) {

@@ -2,7 +2,7 @@
 
 A school-distributed, mobile-first web app (PWA) that captures study-abroad leads from Indian students in Classes 9–12. Every registration is tagged to the school whose link or QR code the student used.
 
-**Stack (near-zero monthly cost):** Vite static front end and Netlify Functions on Netlify's free tier, Postgres on Supabase's free tier, SMS OTP through MSG91 or Firebase, WhatsApp click-to-chat links, optional Cal.com/Calendly booking, and optional PostHog analytics.
+**Stack (near-zero monthly cost):** Vite static front end and Netlify Functions on Netlify's free tier, Postgres on Supabase's free tier, mock OTP for now (MSG91 or Firebase SMS ready to switch on), WhatsApp click-to-chat links, optional Cal.com/Calendly booking, and optional PostHog analytics.
 
 Going live? Follow **[docs/SETUP.md](docs/SETUP.md)**. It lists every account and key you need.
 
