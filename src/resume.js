@@ -53,14 +53,14 @@ export function downloadReminder(link) {
 
 export const canNotify = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
-export async function schedulePush(post, key, locale) {
+export async function schedulePush(post, key, locale, school) {
   if (await Notification.requestPermission() !== 'granted') throw new Error('Allow notifications in your browser to set this reminder.');
   await navigator.serviceWorker.register('/sw.js');
   const worker = await navigator.serviceWorker.ready;
   const subscription = await worker.pushManager.getSubscription() || await worker.pushManager.subscribe({
     userVisibleOnly: true, applicationServerKey: key
   });
-  await post('/api/reminder', { action: 'schedule', subscription, locale });
+  await post('/api/reminder', { action: 'schedule', subscription, locale, school });
 }
 
 export async function cancelPush(post) {

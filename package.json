@@ -1,21 +1,29 @@
 {
-  "name": "study-abroad-mvp",
-  "version": "1.0.0",
-  "description": "",
-  "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "name": "higher-path",
+  "version": "2.0.0",
+  "private": true,
+  "description": "School-distributed study abroad lead capture PWA",
   "type": "module",
+  "scripts": {
+    "start": "node scripts/check-node.cjs && vite --open /s/greenwood",
+    "dev": "vite",
+    "phone": "node scripts/check-node.cjs && vite --host",
+    "reset": "node -e \"require('fs').rmSync('.local-data',{recursive:true,force:true});console.log('Local preview data cleared.')\"",
+    "build": "vite build",
+    "test": "node --test test/*.test.js"
+  },
   "dependencies": {
-    "@fontsource-variable/dm-sans": "^5.3.1",
+    "firebase": "^13.5.0",
+    "jose": "^6.1.0",
+    "postgres": "^3.4.7",
     "qrcode": "^1.5.4",
     "web-push": "^4.0.0"
   },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "vite": "^6.4.6"
+  },
   "engines": {
-    "node": ">=24"
+    "node": ">=18.17"
   }
 }

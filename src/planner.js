@@ -87,7 +87,7 @@ export function plannerContent(data) {
         <label class="consent"><input name="allowed" type="checkbox" ${plan.parent ? 'checked' : ''}><span>My parent has agreed to be contacted about study abroad planning.</span></label>
         ${submit('Save parent contact')}${notice}</form>`)}
     ${section('Upload a marksheet', 'Add a sample document for a later profile review.', `
-      <p class="tool-note">Use a fictional sample. This local demo accepts one PDF, JPEG, or PNG up to 5 MB.</p>
+      <p class="tool-note">Add one PDF, JPEG, or PNG up to 4 MB so your counsellor can review it.</p>
       <p class="saved-document"></p>
       <form data-marksheet-form><label class="field"><span>Sample marksheet</span>
         <input type="file" name="sample" accept=".pdf,.jpeg,.jpg,.png,application/pdf,image/png,image/jpeg" required></label>
@@ -202,7 +202,7 @@ export function connectPlanner(root, data, { api, post, studentLink, schoolName 
   });
   submitForm(marksheet, async formData => {
     const file = formData.get('sample');
-    if (file.size > 5 * 1024 * 1024) throw new Error('Choose a sample smaller than 5 MB.');
+    if (file.size > 4 * 1024 * 1024) throw new Error('Choose a sample smaller than 4 MB.');
     const uploaded = await api('/api/planner/marksheet', {
       method: 'POST', body: file,
       headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) }
