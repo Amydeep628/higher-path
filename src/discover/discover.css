@@ -266,6 +266,15 @@ body.dz button, body.dz a {-webkit-tap-highlight-color: transparent; touch-actio
 .hero-orbi {margin-top: 1.4rem; filter: drop-shadow(0 18px 30px rgba(98, 216, 200, .45))}
 
 .orbi {overflow: visible; display: block; margin-inline: auto}
+/* 3D Orbi: a pre-rendered model picture, layered with a glow, a floor shadow and sparkles. */
+.orbi-3d {position: relative; width: var(--orbi-size); height: var(--orbi-size); perspective: 700px; -webkit-user-select: none; user-select: none}
+.orbi-figure {position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform}
+.orbi-figure img {position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(11, 107, 100, .25))}
+.orbi-figure .orbi-blink {opacity: 0}
+.orbi-glow {position: absolute; inset: 6% 4% 2%; border-radius: 50%; background: radial-gradient(circle at 50% 45%, rgba(193, 243, 231, .9), rgba(193, 243, 231, 0) 68%); opacity: .6}
+.orbi-shadow {position: absolute; left: 22%; right: 22%; bottom: 2%; height: 7%; border-radius: 50%; background: radial-gradient(rgba(11, 107, 100, .35), rgba(11, 107, 100, 0) 70%); opacity: .5}
+.orbi-sparks {position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none}
+.orbi-sparks path {transform-box: fill-box; transform-origin: center}
 .greeting .orbi {margin: 0; flex: none}
 
 .swipe-card.quiet {font-weight: 600; color: var(--muted); border-style: dashed}
